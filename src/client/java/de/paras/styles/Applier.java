@@ -96,6 +96,7 @@ public final class Applier {
 				continue;
 			}
 			try (PackSource src = PackSource.open(StyleStore.packsDir().resolve(st.pack))) {
+				forceVanillaDefs(dir, e.getKey(), st);
 				for (String f : st.files) {
 					if (!src.has(f)) continue;
 					if (f.equals(de.paras.styles.core.Hud.WIDGETS)) { // alte Hotbar -> neue Einzelbilder
@@ -120,6 +121,31 @@ public final class Applier {
 		}
 		Files.writeString(dir.resolve("paras_styles_info.txt"), info.toString(), StandardCharsets.UTF_8);
 		return n;
+	}
+
+	/**
+	 * Andere aktive Packs (z. B. Redstone Tweaks) können Blöcke auf eigene Modelle mit eigenen Bildern umbiegen.
+	 * Dann kämen unsere Texturen nie an. Deshalb schreiben wir für diese Reiter die normalen Minecraft-Definitionen
+	 * mit ins Pack - außer das gewählte Pack bringt eigene mit (die werden danach kopiert und gewinnen).
+	 */
+	private static void forceVanillaDefs(Path dir, String key, PackScanner.Style st) throws IOException {
+		if (!"anchors".equals(key)) return;
+		String mc = PackScanner.MC;
+		if (!st.files.contains(mc + "blockstates/respawn_anchor.json")) {
+			StringBuilder v = new StringBuilder("{\"variants\":{");
+			for (int i = 0; i <= 4; i++) v.append(i == 0 ? "" : ",").append("\"charges=").append(i).append("\":{\"model\":\"minecraft:block/respawn_anchor_").append(i).append("\"}");
+			write(dir, mc + "blockstates/respawn_anchor.json", v.append("}}").toString().getBytes(StandardCharsets.UTF_8));
+		}
+		for (int i = 0; i <= 4; i++) {
+			String m = mc + "models/block/respawn_anchor_" + i + ".json";
+			if (st.files.contains(m)) continue;
+			String json = "{\"parent\":\"minecraft:block/cube_bottom_top\",\"textures\":{\"bottom\":\"minecraft:block/respawn_anchor_bottom\","
+					+ "\"side\":\"minecraft:block/respawn_anchor_side" + i + "\",\"top\":\"minecraft:block/respawn_anchor_top" + (i == 0 ? "_off" : "") + "\"}}";
+			write(dir, m, json.getBytes(StandardCharsets.UTF_8));
+		}
+		if (!st.files.contains(mc + "items/respawn_anchor.json"))
+			write(dir, mc + "items/respawn_anchor.json",
+					"{\"model\":{\"type\":\"minecraft:model\",\"model\":\"minecraft:block/respawn_anchor_0\"}}".getBytes(StandardCharsets.UTF_8));
 	}
 
 	private static void write(Path dir, String rel, byte[] data) throws IOException {

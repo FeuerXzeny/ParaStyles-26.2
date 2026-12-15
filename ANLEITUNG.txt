@@ -1,4 +1,7 @@
-PARAS STYLES v1.5.3 - Minecraft 26.2
+PARAS STYLES v1.5.4 - Minecraft 26.2
+
+NEU IN v1.5.4
+- Anchors funktionieren jetzt auch, wenn ein anderes Pack (z. B. Redstone Tweaks) die Anchor-Modelle aendert.
 
 NEU IN v1.5.3
 - Crystals drehen sich langsamer und viel fluessiger (96 Bilder pro Umdrehung, 8 Sekunden).
@@ -84,4 +87,4 @@ UNGETESTET
 
 GITHUB
 Eigenes Repository verwenden (nicht das von Paras Zockhilfe)!
-Artifact heisst: paras-styles-jar  ->  paras-styles-26.2-1.5.3.jar
+Artifact heisst: paras-styles-jar  ->  paras-styles-26.2-1.5.4.jar
