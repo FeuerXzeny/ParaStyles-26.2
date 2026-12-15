@@ -206,17 +206,18 @@ public final class Preview3D {
 	/** End Crystal: drei verschachtelte, schräg gedrehte Würfel (Glas außen, Glas innen, Kern). */
 	private static final double CR_SPIN = 72, CR_TILT = 60, CR_SCALE = 0.5, CR_PITCH = 12;
 
-	/** Anzahl Bilder der Dreh-Animation (alle untereinander in einem Streifen). */
-	public static final int CR_FRAMES = 40;
+	/** Dreh-Animation: CR_FRAMES Bilder, als Raster mit CR_COLS Spalten (statt einem langen Streifen, damit die Textur nicht zu hoch wird). */
+	public static final int CR_FRAMES = 96, CR_COLS = 12, CR_CYCLE_MS = 8000;
 
-	/** Ganze Dreh-Animation: CR_FRAMES Bilder size x size untereinander. Endlos-Schleife. */
 	private static int[] crystal(Img t, int size) {
-		int[] out = new int[size * size * CR_FRAMES];
-		for (int f = 0; f < CR_FRAMES; f++) {
+		int rows = CR_FRAMES / CR_COLS, aw = size * CR_COLS;
+		int[] out = new int[aw * size * rows];
+		java.util.stream.IntStream.range(0, CR_FRAMES).parallel().forEach(f -> {
 			double ph = f / (double) CR_FRAMES;
 			int[] one = crystalFrame(t, size, CR_SPIN + 360 * ph, Math.sin(ph * Math.PI * 2) * 0.04);
-			System.arraycopy(one, 0, out, f * size * size, size * size);
-		}
+			int ox = (f % CR_COLS) * size, oy = (f / CR_COLS) * size;
+			for (int y = 0; y < size; y++) System.arraycopy(one, y * size, out, (oy + y) * aw + ox, size);
+		});
 		return out;
 	}
 

@@ -518,21 +518,22 @@ public class StylesScreen extends Screen {
 			Ui.center(g, font, t == 0 ? "." : t == 1 ? ".." : "...", x + size / 2, y + size / 2 - 4, Theme.MUTED);
 			return;
 		}
-		Identifier tex = PreviewTex.get(StyleStore.previewKey(s), px, n);
+		int frames = Math.max(1, px.length / (n * n));
+		int cols = frames > 1 ? de.paras.styles.core.Preview3D.CR_COLS : 1, rows = frames / cols, texW = n * cols;
+		int frame = frames == 1 ? 0 : (int) (System.currentTimeMillis() % de.paras.styles.core.Preview3D.CR_CYCLE_MS * frames / de.paras.styles.core.Preview3D.CR_CYCLE_MS);
+		int u = (frame % cols) * n, v = (frame / cols) * n;
+		Identifier tex = PreviewTex.get(StyleStore.previewKey(s), px, texW);
 		g.pose().pushMatrix();
 		g.pose().translate(x, y);
 		g.pose().scale(size / (float) n);
-		int frames = Math.max(1, px.length / (n * n));
-		int frame = frames == 1 ? 0 : (int) (System.currentTimeMillis() / (3600 / frames) % frames); // 3,6 s pro Umdrehung
-		int base = frame * n * n;
 		if (tex != null) {
-			g.blit(RenderPipelines.GUI_TEXTURED, tex, 0, 0, 0, frame * n, n, n, n, n * frames);
+			g.blit(RenderPipelines.GUI_TEXTURED, tex, 0, 0, u, v, n, n, texW, n * rows);
 		} else {
 			// Notlösung: in halber Auflösung, gleiche Farben am Stück
 			for (int yy = 0; yy < n; yy += 2) {
 				int start = -1, col = 0;
 				for (int xx = 0; xx <= n; xx += 2) {
-					int c = xx < n ? px[base + yy * n + xx] : 0;
+					int c = xx < n ? px[(v + yy) * texW + u + xx] : 0;
 					if (((c >>> 24) & 255) < 16) c = 0;
 					if (c != col || xx == n) {
 						if (col != 0 && start >= 0) g.fill(start, yy, xx, yy + 2, col);
