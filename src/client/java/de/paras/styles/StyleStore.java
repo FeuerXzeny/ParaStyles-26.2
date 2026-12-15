@@ -91,6 +91,18 @@ public final class StyleStore {
 
 	public static synchronized List<String> extraKeys() { return extraKeys; }
 
+	/** Alle Styles, nach Pack sortiert (Name ohne Farbcodes, A-Z). */
+	public static synchronized Map<String, List<PackScanner.Style>> byPack() {
+		Map<String, List<PackScanner.Style>> m = new java.util.TreeMap<>(Comparator.comparing((String n) -> cleanName(n).toLowerCase()).thenComparing(n -> n));
+		for (PackScanner.Style st : styles) m.computeIfAbsent(st.pack, k -> new ArrayList<>()).add(st);
+		return m;
+	}
+
+	/** "§dfreddihd23 pink.zip" -> "freddihd23 pink" */
+	public static String cleanName(String pack) {
+		return pack.replaceAll("§.", "").replaceFirst("(?i)\\.zip$", "").trim();
+	}
+
 	public static synchronized int packCount() {
 		java.util.Set<String> p = new java.util.HashSet<>();
 		for (PackScanner.Style s : styles) p.add(s.pack);

@@ -1,4 +1,8 @@
-PARAS STYLES v1.5.6 - Minecraft 26.2
+PARAS STYLES v1.5.7 - Minecraft 26.2
+
+NEU IN v1.5.7
+- Neuer Knopf "Packs" oben (links neben Presets): Liste aller Texture Packs. Klick = das ganze
+  Pack uebernehmen (alle Reiter, die es hat). Suche filtert auch die Pack-Liste. Suchleiste schmaler.
 
 NEU IN v1.5.6
 - EXTRAS -> GUI: Inventar, Kisten (Kiste/Doppelkiste/Enderkiste/Fass + Shulker) und Amboss aus Packs
@@ -96,4 +100,4 @@ UNGETESTET
 
 GITHUB
 Eigenes Repository verwenden (nicht das von Paras Zockhilfe)!
-Artifact heisst: paras-styles-jar  ->  paras-styles-26.2-1.5.6.jar
+Artifact heisst: paras-styles-jar  ->  paras-styles-26.2-1.5.7.jar

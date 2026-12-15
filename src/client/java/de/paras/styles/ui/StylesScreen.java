@@ -42,6 +42,8 @@ public class StylesScreen extends Screen {
 	private boolean draggingHand;
 	private ControlList settingsList;
 	private boolean presets;    // Presets offen?
+	private boolean packs;      // Pack-Liste offen?
+	private double packScroll;
 	private EditBox presetName;
 	private String presetTyped = "";
 	private double presetScroll;
@@ -196,6 +198,8 @@ public class StylesScreen extends Screen {
 		presetName.visible = presets && !settings;
 		if (presets && !settings) {
 			presetsView(g, mx, my);
+		} else if (packs && !settings) {
+			packsView(g, mx, my);
 		} else if (settings) {
 			settingsList.bounds(x + 16, y + HEAD_H + 10, w - 32, h - HEAD_H - FOOT_H - 16);
 			settingsList.render(g, mx, my);
@@ -253,8 +257,12 @@ public class StylesScreen extends Screen {
 		g.pose().popMatrix();
 		Ui.text(g, font, "Styles", x + 28 + (int) (font.width("Paras") * 1.4f) + 4, y + 12, Theme.TEXT);
 		// Suche oben in der Mitte
-		int sw = Math.min(220, w / 3);
-		search.setX(x + w / 2 - sw / 2); search.setY(y + 6); search.setWidth(sw);
+		// Suche zwischen Logo und Knöpfen (schmal, damit "Packs" daneben Platz hat)
+		int left = x + 28 + (int) (font.width("Paras") * 1.4f) + 4 + font.width("Styles") + 10;
+		int right = x + w - 98 - 76 - 66 - 8;
+		int sw = Math.max(60, Math.min(150, right - left));
+		int sx0 = Math.max(left, Math.min(x + w / 2 - sw / 2, right - sw));
+		search.setX(sx0); search.setY(y + 6); search.setWidth(sw);
 		search.visible = !settings && !presets;
 		if (presets && !settings) Ui.center(g, font, "PRESETS", x + w / 2, y + 10, Theme.accent());
 		if (settings) Ui.center(g, font, "EINSTELLUNGEN", x + w / 2, y + 10, Theme.accent());
@@ -268,6 +276,11 @@ public class StylesScreen extends Screen {
 		boolean pOn = presets && !settings;
 		Ui.framed(g, pbx, y + 5, pbw, 18, pOn ? Theme.accentA(120) : (phov ? Theme.accentA(70) : 0xFF0B0F1A), Theme.accentA(180));
 		Ui.center(g, font, pOn ? "< Zurück" : "Presets", pbx + pbw / 2, y + 10, Theme.TEXT);
+		int kbw = 60, kbx = pbx - kbw - 6;
+		boolean khov = Ui.inside(mx, my, kbx, y + 5, kbw, 18);
+		boolean kOn = packs && !settings && !presets;
+		Ui.framed(g, kbx, y + 5, kbw, 18, kOn ? Theme.accentA(120) : (khov ? Theme.accentA(70) : 0xFF0B0F1A), Theme.accentA(180));
+		Ui.center(g, font, kOn ? "< Zurück" : "Packs", kbx + kbw / 2, y + 10, Theme.TEXT);
 		g.fill(x + 4, y + HEAD_H, x + w - 4, y + HEAD_H + 1, Theme.accentA(70));
 	}
 
@@ -597,6 +610,80 @@ public class StylesScreen extends Screen {
 		return p.chosen.equals(c.chosen);
 	}
 
+	// ------------------------------------------------------------ Packs (ganzes Pack übernehmen)
+
+	private static final int PROW = 30;
+
+	private int pkx() { return px() + 12; }
+	private int pky() { return py() + HEAD_H + 30; }
+	private int pkw() { return pw() - 24; }
+	private int pkh() { return ph() - HEAD_H - FOOT_H - 36; }
+
+	private List<Map.Entry<String, List<PackScanner.Style>>> packList() {
+		String q = search.getValue().trim().toLowerCase(Locale.ROOT);
+		List<Map.Entry<String, List<PackScanner.Style>>> l = new ArrayList<>();
+		for (Map.Entry<String, List<PackScanner.Style>> e : StyleStore.byPack().entrySet())
+			if (q.isEmpty() || StyleStore.cleanName(e.getKey()).toLowerCase(Locale.ROOT).contains(q)) l.add(e);
+		return l;
+	}
+
+	/** Ist dieses Pack gerade komplett ausgewählt? */
+	private static boolean packActive(List<PackScanner.Style> l) {
+		Map<String, String> ch = StyleConfig.get().chosen;
+		if (ch.size() != l.size()) return false;
+		for (PackScanner.Style st : l) if (!st.id().equals(ch.get(st.key))) return false;
+		return true;
+	}
+
+	private void packsView(GuiGraphicsExtractor g, int mx, int my) {
+		int x = pkx(), w = pkw(), top = py() + HEAD_H + 8;
+		Ui.text(g, font, "TEXTURE PACKS", x, top, Theme.accent());
+		Ui.right(g, font, "Klick = ganzes Pack übernehmen (alle Reiter, die das Pack hat)", x + w, top, Theme.MUTED);
+		g.fill(x, top + 11, x + w, top + 12, Theme.accentA(70));
+		List<Map.Entry<String, List<PackScanner.Style>>> l = packList();
+		int y0 = pky(), h = pkh();
+		double max = Math.max(0, l.size() * PROW - h);
+		packScroll = Math.max(0, Math.min(max, packScroll));
+		if (l.isEmpty()) { Ui.center(g, font, StyleStore.busy ? "Scanne ..." : "Keine Packs gefunden", x + w / 2, y0 + 20, Theme.MUTED); return; }
+		g.enableScissor(x, y0, x + w, y0 + h);
+		for (int i = 0; i < l.size(); i++) {
+			int ry = y0 + i * PROW - (int) packScroll;
+			if (ry + PROW < y0 || ry > y0 + h) continue;
+			List<PackScanner.Style> st = l.get(i).getValue();
+			boolean active = packActive(st), hov = Ui.inside(mx, my, x, ry, w, PROW - 2) && my >= y0 && my < y0 + h;
+			Ui.framed(g, x, ry, w, PROW - 2, active ? Theme.accentA(60) : (hov ? 0xFF1A2233 : 0xFF121826), active ? Theme.accent() : 0x30FFFFFF);
+			PackScanner.Style icon = st.get(0);
+			for (PackScanner.Style s2 : st) if ("crystals".equals(s2.key)) { icon = s2; break; }
+			drawPreview(g, icon, x + 3, ry + 2, PROW - 6);
+			int cats = 0, extras = 0;
+			for (PackScanner.Style s2 : st) { if (s2.key.startsWith("x:")) extras++; else cats++; }
+			Ui.text(g, font, StyleStore.cleanName(l.get(i).getKey()), x + PROW + 4, ry + 5, Theme.TEXT);
+			Ui.text(g, font, cats + " Kategorien" + (extras > 0 ? "  +  " + extras + " Blöcke/Items" : ""), x + PROW + 4, ry + 16, Theme.MUTED);
+			int bw = 92, bx = x + w - bw - 6;
+			boolean bh = Ui.inside(mx, my, bx, ry + 5, bw, 18);
+			Ui.framed(g, bx, ry + 5, bw, 18, active ? Theme.accentA(120) : (bh ? Theme.accentA(90) : 0xFF0B0F1A), active ? Theme.GREEN : Theme.accentA(180));
+			Ui.center(g, font, active ? "Aktiv ✓" : "Übernehmen", bx + bw / 2, ry + 10, active ? Theme.GREEN : Theme.TEXT);
+		}
+		g.disableScissor();
+	}
+
+	private boolean packsClick(double mx, double my) {
+		int x = pkx(), w = pkw(), y0 = pky(), h = pkh();
+		if (!Ui.inside(mx, my, x, y0, w, h)) return false;
+		List<Map.Entry<String, List<PackScanner.Style>>> l = packList();
+		int i = (int) ((my - y0 + packScroll) / PROW);
+		if (i < 0 || i >= l.size()) return false;
+		StyleConfig c = StyleConfig.get();
+		c.chosen.clear();
+		for (PackScanner.Style st : l.get(i).getValue()) c.chosen.put(st.key, st.id());
+		c.activePreset = "";
+		StyleConfig.save();
+		StylesClient.dirty = true;
+		StyleStore.status = StyleStore.cleanName(l.get(i).getKey()) + " übernommen";
+		if (c.presetApply) apply();
+		return true;
+	}
+
 	private void presetsView(GuiGraphicsExtractor g, int mx, int my) {
 		StyleConfig c = StyleConfig.get();
 		int lx = plx(), ly = ply(), lw = plw();
@@ -805,8 +892,9 @@ public class StylesScreen extends Screen {
 		double mx = e.x(), my = e.y();
 		int x = px(), y = py(), w = pw();
 		// Einstellungen
-		if (Ui.inside(mx, my, x + w - 98, y + 5, 92, 18)) { settings = !settings; if (settings) presets = false; return true; }
-		if (Ui.inside(mx, my, x + w - 98 - 76, y + 5, 70, 18)) { presets = !presets || settings; settings = false; confirmDelete = -1; return true; }
+		if (Ui.inside(mx, my, x + w - 98, y + 5, 92, 18)) { settings = !settings; if (settings) { presets = false; packs = false; } return true; }
+		if (Ui.inside(mx, my, x + w - 98 - 76, y + 5, 70, 18)) { presets = !presets || settings; settings = false; packs = false; confirmDelete = -1; return true; }
+		if (Ui.inside(mx, my, x + w - 98 - 76 - 66, y + 5, 60, 18)) { packs = !packs || settings || presets; settings = false; presets = false; packScroll = 0; return true; }
 		// Fußleiste
 		int b = footerButton(mx, my);
 		if (b == 0) { StyleConfig.get().chosen.clear(); StyleConfig.save(); apply(); return true; }
@@ -819,6 +907,10 @@ public class StylesScreen extends Screen {
 		if (presets) {
 			if (super.mouseClicked(e, dbl)) return true;
 			return presetsClick(mx, my);
+		}
+		if (packs) {
+			if (super.mouseClicked(e, dbl)) return true;
+			return packsClick(mx, my);
 		}
 		if (super.mouseClicked(e, dbl)) return true;
 		// ITEMS / EXTRAS
@@ -901,6 +993,7 @@ public class StylesScreen extends Screen {
 	public boolean mouseScrolled(double mx, double my, double sx, double sy) {
 		if (settings) { settingsList.scroll(sy); return true; }
 		if (presets) { presetScroll -= sy * 30; return true; }
+		if (packs) { packScroll -= sy * 30; return true; }
 		if (mx < mainX() - 4) sideScroll -= sy * 20; else gridScroll -= sy * 30;
 		return true;
 	}
