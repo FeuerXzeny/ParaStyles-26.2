@@ -1,4 +1,9 @@
-PARAS STYLES v1.5.4 - Minecraft 26.2
+PARAS STYLES v1.5.5 - Minecraft 26.2
+
+NEU IN v1.5.5
+- Pack-Liste noch aufgeraeumter: Dripstone, Redstone-Staub, Schild, Armbrust, Schallplatten,
+  Strukturbloecke usw. sind jeweils ein Eintrag. Sachen mit eigener Kategorie (Perle, Anchor,
+  Mace ...) tauchen nicht mehr doppelt auf. Beim ersten Oeffnen wird einmal neu gescannt.
 
 NEU IN v1.5.4
 - Anchors funktionieren jetzt auch, wenn ein anderes Pack (z. B. Redstone Tweaks) die Anchor-Modelle aendert.
@@ -87,4 +92,4 @@ UNGETESTET
 
 GITHUB
 Eigenes Repository verwenden (nicht das von Paras Zockhilfe)!
-Artifact heisst: paras-styles-jar  ->  paras-styles-26.2-1.5.4.jar
+Artifact heisst: paras-styles-jar  ->  paras-styles-26.2-1.5.5.jar

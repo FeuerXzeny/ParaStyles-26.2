@@ -92,14 +92,45 @@ public final class PackScanner {
 			"luck_of_the_sea", "lure", "loyalty", "impaling", "riptide", "channeling", "multishot", "quick_charge", "piercing",
 			"mending", "vanishing_curse", "density", "breach", "wind_burst", "lunge");
 	private static final Pattern SIDE = Pattern.compile(
-			"_(\\d+|top|bottom|side|front|back|end|inner|outer|particle|on|off|lit|unlit|open|closed|base|overlay|powered|active|inactive|left|right|upper|lower|tip|middle|stage)\\d*$");
+			"_(\\d+|top|bottom|side|sides|front|back|end|inner|outer|particle|on|off|lit|unlit|open|closed|base|overlay|powered|active|inactive"
+			+ "|left|right|l|r|upper|lower|tip|tip_merge|frustum|middle|stage|up|down|dot|line|vertical|inside|outside|flipped|conditional"
+			+ "|inverted|honey|ominous|bloom|pulling|standby|cast|broken|in_hand|nopattern|borderless|ctm|moist|snow|slightly_cracked"
+			+ "|very_cracked|plant|pot|hanging|dead|compost|ready|eye|saw|pivot|round|tendril|can_summon|lock|data|load|save|corner"
+			+ "|head|handle|3d|filled|arrow|firework|feet|bloom)\\d*$");
 
-	/** Ein Eintrag pro Block/Item: Seiten (oben, unten, vorne ...), Zustände (an/aus) und Nummern zusammen.
+	/** Namen, die schon eine eigene Kategorie haben (Crystals, Perlen, Anchors, Mace ...). */
+	private static final Set<String> MAIN_NAMES = mainNames();
+
+	private static Set<String> mainNames() {
+		Set<String> out = new HashSet<>();
+		for (Cats.Cat c : Cats.MAIN) {
+			for (String f : c.files()) {
+				String n = f.substring(f.lastIndexOf('/') + 1).replace(".png", "");
+				String g = groupKey("x/" + n);
+				out.add(g.substring(g.indexOf('/') + 1));
+			}
+			for (String it : c.items()) out.add(it.substring(it.indexOf(':') + 1));
+		}
+		return out;
+	}
+
+	/** Ein Eintrag pro Block/Item: Seiten (oben, unten, vorne ...), Zustände (an/aus), Teile und Nummern zusammen.
 	 *  Alle Verzauberungs-Bücher landen in einem Eintrag. */
 	static String groupKey(String rel) {
-		String dir = rel.substring(0, rel.indexOf('/') + 1), n = rel.substring(rel.indexOf('/') + 1);
+		String dir = rel.substring(0, rel.indexOf('/') + 1), n = rel.substring(rel.indexOf('/') + 1).toLowerCase(java.util.Locale.ROOT);
+		n = n.replaceAll("\\s*-\\s*copy.*$", "").replaceAll("\\s*\\(\\d+\\)$", "").trim(); // "deepslate - Copy", "x (1)"
+		if (n.contains("dripstone")) return "block/dripstone";
+		if (n.startsWith("music_disc")) return dir + "music_disc";
+		if (n.startsWith("empty_armor_slot")) return "item/empty_armor_slot";
+		if (n.startsWith("shield") || n.endsWith("_shield")) return "item/shield";
+		if (n.startsWith("structure_block")) return "block/structure_block";
+		if (n.equals("trip_wire") || n.equals("tripwire")) return dir + "tripwire";
+		if (n.equals("trip_wire_hook") || n.equals("tripwire_hook")) return dir + "tripwire_hook";
+		if (n.startsWith("redstone_dust")) return "block/redstone_dust";
 		String prev;
 		do { prev = n; n = SIDE.matcher(n).replaceFirst(""); } while (!n.equals(prev) && !n.isEmpty());
+		if (n.isEmpty()) n = prev;
+		n = n.replaceFirst("\\d+$", "").replaceFirst("_$", ""); // donut1 -> donut, stone_ -> stone
 		if (n.isEmpty()) n = prev;
 		String e = n.replaceFirst("^(enchanted_book_|book_)", "").replaceFirst("(_book|_enchanted_book)$", "");
 		if (n.startsWith("enchanted_book") || ENCHANTS.contains(e)) return "item/enchanted_book";
@@ -182,7 +213,9 @@ public final class PackScanner {
 			if (!block && !item) continue;
 			if (rel.indexOf('/') != rel.lastIndexOf('/')) continue; // Unterordner (z. B. Rüstungs-Trims) auslassen
 			if (skipExtra(rel.substring(rel.indexOf('/') + 1))) continue;
-			groups.computeIfAbsent(groupKey(rel), k -> new ArrayList<>()).add(f);
+			String gk = groupKey(rel);
+			if (MAIN_NAMES.contains(gk.substring(gk.indexOf('/') + 1))) continue; // gibt es schon als eigene Kategorie
+			groups.computeIfAbsent(gk, k -> new ArrayList<>()).add(f);
 		}
 		for (var e : groups.entrySet()) {
 			String rel = e.getKey();
