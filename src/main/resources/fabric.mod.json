@@ -2,7 +2,7 @@
 	"schemaVersion": 1,
 	"id": "parasstyles",
 	"version": "${version}",
-	"name": "Paras Styles",
+	"name": "Para Styles",
 	"description": "Texturen aus deinen Texture Packs einzeln auswaehlen und kombinieren. Oeffnen mit O.",
 	"authors": ["Para"],
 	"license": "All-Rights-Reserved",

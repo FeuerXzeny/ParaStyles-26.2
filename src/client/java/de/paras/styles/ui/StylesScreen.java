@@ -29,7 +29,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 
-/** Das Paras-Styles-Menü: Reiter links, Styles als Raster, Suche oben, Buttons unten, Einstellungen oben rechts. */
+/** Das Para-Styles-Menü: Reiter links, Styles als Raster, Suche oben, Buttons unten, Einstellungen oben rechts. */
 public class StylesScreen extends Screen {
 	private static final int SIDE_W = 150, HEAD_H = 28, FOOT_H = 30;
 
@@ -51,7 +51,7 @@ public class StylesScreen extends Screen {
 	private static Map<String, Item> items;
 
 	public StylesScreen() {
-		super(Component.literal("Paras Styles"));
+		super(Component.literal("Para Styles"));
 		StyleConfig c = StyleConfig.get();
 		tab = c.lastTab;
 		cat = c.lastCat;
@@ -253,12 +253,12 @@ public class StylesScreen extends Screen {
 		g.pose().pushMatrix();
 		g.pose().translate(x + 28, y + 8);
 		g.pose().scale(1.4f);
-		Ui.text(g, font, "Paras", 0, 0, Theme.accent());
+		Ui.text(g, font, "Para", 0, 0, Theme.accent());
 		g.pose().popMatrix();
-		Ui.text(g, font, "Styles", x + 28 + (int) (font.width("Paras") * 1.4f) + 4, y + 12, Theme.TEXT);
+		Ui.text(g, font, "Styles", x + 28 + (int) (font.width("Para") * 1.4f) + 4, y + 12, Theme.TEXT);
 		// Suche oben in der Mitte
 		// Suche zwischen Logo und Knöpfen (schmal, damit "Packs" daneben Platz hat)
-		int left = x + 28 + (int) (font.width("Paras") * 1.4f) + 4 + font.width("Styles") + 10;
+		int left = x + 28 + (int) (font.width("Para") * 1.4f) + 4 + font.width("Styles") + 10;
 		int right = x + w - 98 - 76 - 66 - 8;
 		int sw = Math.max(60, Math.min(150, right - left));
 		int sx0 = Math.max(left, Math.min(x + w / 2 - sw / 2, right - sw));

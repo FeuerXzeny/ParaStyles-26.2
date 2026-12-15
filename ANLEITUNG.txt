@@ -1,4 +1,7 @@
-PARAS STYLES v1.5.7 - Minecraft 26.2
+PARA STYLES v1.5.8 - Minecraft 26.2
+
+NEU IN v1.5.8
+- Name geaendert: "Para Styles" (Einstellungen, Presets und Updates bleiben erhalten).
 
 NEU IN v1.5.7
 - Neuer Knopf "Packs" oben (links neben Presets): Liste aller Texture Packs. Klick = das ganze
@@ -48,7 +51,7 @@ Eine eigene Mod (unabhaengig von Paras Zockhilfe). Du suchst dir aus allen deine
 Texture Packs einzelne Texturen aus und kombinierst sie - z. B. Crystals aus Pack B,
 Anchors aus Pack A, Gapples aus Pack C.
 
-OEFFNEN: Taste O (aenderbar unter Optionen > Steuerung > Paras Styles)
+OEFFNEN: Taste O (aenderbar unter Optionen > Steuerung > Para Styles)
 
 SO GEHT'S
 1. Alle Texture Packs (ZIP oder Ordner) in .minecraft/resourcepacks legen.
@@ -87,7 +90,7 @@ GUT ZU WISSEN
 - Skies mit "SKYBOX": komplette Skybox-Bilder laufen nur mit der Mod Nuit (hast du).
   OptiFine-Skyboxen brauchen zusaetzlich "Nuit Interop". Ohne die Mods aendern sich
   nur Sonne, Mond, Wolken und End-Himmel.
-- "Standard" = keine Aenderung durch Paras Styles (deine normalen Packs gelten).
+- "Standard" = keine Aenderung durch Para Styles (deine normalen Packs gelten).
 - Packs mit eigenen 3D-Modellen (z. B. 3D-Totems) werden mitkopiert, Kachel zeigt "3D".
 - Das Pack "ParasStyles" nicht von Hand aendern - es wird bei "Anwenden" neu gebaut.
 - Scan-Ergebnis: config/paras_styles_scan.json, Einstellungen: config/paras_styles.json
@@ -100,4 +103,4 @@ UNGETESTET
 
 GITHUB
 Eigenes Repository verwenden (nicht das von Paras Zockhilfe)!
-Artifact heisst: paras-styles-jar  ->  paras-styles-26.2-1.5.7.jar
+Artifact heisst: paras-styles-jar  ->  paras-styles-26.2-1.5.8.jar

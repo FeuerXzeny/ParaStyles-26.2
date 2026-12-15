@@ -35,7 +35,7 @@ public final class PackScanner {
 		public String kind;
 		public boolean model;
 		public long hash;
-		/** Von Paras Styles selbst erzeugt (kein Pack nötig). */
+		/** Von Para Styles selbst erzeugt (kein Pack nötig). */
 		public boolean builtin;
 		/** Enthält eine komplette Skybox (braucht Nuit). */
 		public boolean skybox;
@@ -73,7 +73,7 @@ public final class PackScanner {
 					if (seen.add(st.key + "#" + st.hash)) out.add(st); // gleiche Textur aus mehreren Packs nur einmal
 				}
 			} catch (Exception e) {
-				System.err.println("[Paras Styles] Pack übersprungen: " + p.getFileName() + " (" + e.getMessage() + ")");
+				System.err.println("[Para Styles] Pack übersprungen: " + p.getFileName() + " (" + e.getMessage() + ")");
 			}
 		}
 		if (progress != null) progress.step("", packs.size(), packs.size());

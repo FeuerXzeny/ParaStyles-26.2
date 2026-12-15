@@ -65,7 +65,7 @@ public final class Cats {
 
 	private static final String E = T + "environment/";
 
-	/** EXTRAS: Armor Glint und Skies (komplette Himmel; aus Packs + eigene von Paras Styles). */
+	/** EXTRAS: Armor Glint und Skies (komplette Himmel; aus Packs + eigene von Para Styles). */
 	public static final List<Cat> EXTRA = List.of(
 			new Cat("glint", "Armor Glint", "minecraft:enchanted_book", Kind.GLINT,
 					List.of(T + "misc/enchanted_glint_armor.png", T + "misc/enchanted_glint_item.png", T + "misc/enchanted_item_glint.png"),

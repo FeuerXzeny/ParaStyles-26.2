@@ -57,7 +57,7 @@ public final class Applier {
 				busy = false;
 				mc.execute(after);
 			}
-		}, "Paras Styles Apply").start();
+		}, "Para Styles Apply").start();
 	}
 
 	/** Schreibt das Pack neu. Gibt zurück, wie viele Styles drin sind. */
@@ -67,7 +67,7 @@ public final class Applier {
 		Files.createDirectories(dir);
 		Files.writeString(dir.resolve("pack.mcmeta"), mcmeta(selectedIds), StandardCharsets.UTF_8);
 		int n = 0;
-		StringBuilder info = new StringBuilder("Erzeugt von Paras Styles. Nicht von Hand ändern - wird bei 'Anwenden' neu gebaut.\n\n");
+		StringBuilder info = new StringBuilder("Erzeugt von Para Styles. Nicht von Hand ändern - wird bei 'Anwenden' neu gebaut.\n\n");
 		JsonObject sounds = new JsonObject();
 		for (Map.Entry<String, String> e : chosen.entrySet()) {
 			PackScanner.Style st = StyleStore.find(e.getKey(), e.getValue());
@@ -111,7 +111,7 @@ public final class Applier {
 				n++;
 				info.append(e.getKey()).append(" <- ").append(st.pack).append('\n');
 			} catch (Exception ex) {
-				System.err.println("[Paras Styles] Konnte " + st.pack + " nicht lesen: " + ex);
+				System.err.println("[Para Styles] Konnte " + st.pack + " nicht lesen: " + ex);
 			}
 		}
 		if (sounds.size() > 0) write(dir, PackScanner.MC + "sounds.json", sounds.toString().getBytes(StandardCharsets.UTF_8));
@@ -175,7 +175,7 @@ public final class Applier {
 			meta = Builtins.vanilla(tex + ".mcmeta");
 		}
 		if (png == null) {
-			System.err.println("[Paras Styles] Feuer-Textur nicht gefunden - Feuer-Höhe übersprungen");
+			System.err.println("[Para Styles] Feuer-Textur nicht gefunden - Feuer-Höhe übersprungen");
 			return false;
 		}
 		try {
@@ -190,7 +190,7 @@ public final class Applier {
 				write(dir, PackScanner.MC + "models/block/" + m[0] + ".json", FireLow.model(m[1]).getBytes(StandardCharsets.UTF_8));
 			return true;
 		} catch (IOException e) {
-			System.err.println("[Paras Styles] Feuer-Höhe fehlgeschlagen: " + e);
+			System.err.println("[Para Styles] Feuer-Höhe fehlgeschlagen: " + e);
 			return false;
 		}
 	}
@@ -213,7 +213,7 @@ public final class Applier {
 				JsonObject outPack = new JsonObject();
 				for (String k : new String[]{"pack_format", "supported_formats", "min_format", "max_format"})
 					if (pack.has(k)) outPack.add(k, pack.get(k));
-				outPack.addProperty("description", "Paras Styles - deine Auswahl");
+				outPack.addProperty("description", "Para Styles - deine Auswahl");
 				JsonObject out = new JsonObject();
 				out.add("pack", outPack);
 				return out.toString();
@@ -224,7 +224,7 @@ public final class Applier {
 	}
 
 	/** Für Minecraft 26.2 (Format wie aktuelle 26.2-Packs). */
-	static final String FALLBACK_MCMETA = "{\"pack\":{\"description\":\"Paras Styles - deine Auswahl\",\"min_format\":84,\"max_format\":999}}";
+	static final String FALLBACK_MCMETA = "{\"pack\":{\"description\":\"Para Styles - deine Auswahl\",\"min_format\":84,\"max_format\":999}}";
 
 	/** Pack auswählen (ganz oben) und Texturen neu laden. */
 	private static void activate(Minecraft mc) {

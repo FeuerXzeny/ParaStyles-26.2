@@ -12,7 +12,7 @@ import java.util.Map;
 import java.util.Random;
 
 /**
- * Eigene Styles von Paras Styles (kein Texture Pack nötig): farbige Glints, eigene Sonnen,
+ * Eigene Styles von Para Styles (kein Texture Pack nötig): farbige Glints, eigene Sonnen,
  * Monde und End-Himmel sowie die Sound-Listen. Alles wird hier im Code erzeugt.
  */
 public final class Builtins {

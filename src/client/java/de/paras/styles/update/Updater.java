@@ -134,7 +134,7 @@ public final class Updater {
 		HttpResponse<InputStream> res = http().send(req, HttpResponse.BodyHandlers.ofInputStream());
 		if (res.statusCode() != 200) throw new Exception("GitHub antwortet " + res.statusCode());
 		try (InputStream in = res.body()) { Files.copy(in, tmp, StandardCopyOption.REPLACE_EXISTING); }
-		// Prüfen: echte Paras-Styles-JAR?
+		// Prüfen: echte Para-Styles-JAR?
 		try (ZipFile z = new ZipFile(tmp.toFile())) {
 			ZipEntry e = z.getEntry("fabric.mod.json");
 			if (e == null) throw new Exception("keine Mod-Datei");

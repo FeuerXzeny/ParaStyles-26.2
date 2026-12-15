@@ -1,4 +1,4 @@
-name: Paras Styles bauen
+name: Para Styles bauen
 
 on:
   push:
@@ -34,5 +34,5 @@ jobs:
           if gh release view "v$VER" >/dev/null 2>&1; then
             echo "Release v$VER gibt es schon - Version nicht erhoeht, nichts zu tun."
           else
-            gh release create "v$VER" build/libs/paras-styles-*[0-9].jar --title "Paras Styles v$VER" --notes "Automatisch gebaut. Die Mod laedt dieses Update selbst."
+            gh release create "v$VER" build/libs/paras-styles-*[0-9].jar --title "Para Styles v$VER" --notes "Automatisch gebaut. Die Mod laedt dieses Update selbst."
           fi

@@ -13,7 +13,7 @@ public class UpdateScreen extends Screen {
 	private static final int W = 300, H = 120;
 
 	public UpdateScreen(Screen parent) {
-		super(Component.literal("Paras Styles Update"));
+		super(Component.literal("Para Styles Update"));
 		this.parent = parent;
 	}
 
@@ -40,7 +40,7 @@ public class UpdateScreen extends Screen {
 		int x = (this.width - W) / 2, y = (this.height - H) / 2;
 		Ui.round(g, x - 1, y - 1, W + 2, H + 2, Theme.accentA(120));
 		Ui.round(g, x, y, W, H, 0xF00B0F1A);
-		Ui.center(g, this.font, "Paras Styles - Update", this.width / 2, y + 12, Theme.accent());
+		Ui.center(g, this.font, "Para Styles - Update", this.width / 2, y + 12, Theme.accent());
 		String head = switch (Updater.state) {
 			case AVAILABLE -> "Neue Version installieren?";
 			case READY -> "Update fertig geladen!";

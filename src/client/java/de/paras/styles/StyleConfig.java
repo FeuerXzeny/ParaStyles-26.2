@@ -11,7 +11,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
-/** Einstellungen von Paras Styles (config/paras_styles.json). */
+/** Einstellungen von Para Styles (config/paras_styles.json). */
 public class StyleConfig {
 	private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
 	private static StyleConfig instance;
@@ -76,7 +76,7 @@ public class StyleConfig {
 			Path f = file();
 			if (Files.exists(f)) instance = GSON.fromJson(Files.readString(f), StyleConfig.class);
 		} catch (Exception e) {
-			System.err.println("[Paras Styles] Config konnte nicht geladen werden: " + e);
+			System.err.println("[Para Styles] Config konnte nicht geladen werden: " + e);
 		}
 		if (instance == null) instance = new StyleConfig();
 		if (instance.chosen == null) instance.chosen = new LinkedHashMap<>();
@@ -95,7 +95,7 @@ public class StyleConfig {
 		try {
 			Files.writeString(file(), GSON.toJson(get()));
 		} catch (Exception e) {
-			System.err.println("[Paras Styles] Config konnte nicht gespeichert werden: " + e);
+			System.err.println("[Para Styles] Config konnte nicht gespeichert werden: " + e);
 		}
 	}
 

@@ -43,7 +43,7 @@ public final class PreviewTex {
 			return id;
 		} catch (Throwable t) {
 			failed = true;
-			System.err.println("[Paras Styles] Vorschau-Texturen nicht möglich, zeichne Pixel direkt: " + t);
+			System.err.println("[Para Styles] Vorschau-Texturen nicht möglich, zeichne Pixel direkt: " + t);
 			return null;
 		}
 	}

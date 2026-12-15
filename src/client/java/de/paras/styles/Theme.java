@@ -1,6 +1,6 @@
 package de.paras.styles;
 
-/** Farben von Paras Styles. */
+/** Farben von Para Styles. */
 public final class Theme {
 	private Theme() {}
 

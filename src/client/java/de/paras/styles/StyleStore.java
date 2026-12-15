@@ -36,7 +36,7 @@ public final class StyleStore {
 	public static volatile int done, total;
 
 	private static final ExecutorService EXEC = Executors.newSingleThreadExecutor(r -> {
-		Thread t = new Thread(r, "Paras Styles");
+		Thread t = new Thread(r, "Para Styles");
 		t.setDaemon(true);
 		return t;
 	});
@@ -57,7 +57,7 @@ public final class StyleStore {
 				if (l != null) set(l);
 			}
 		} catch (Exception e) {
-			System.err.println("[Paras Styles] Scan-Cache defekt, bitte neu scannen: " + e);
+			System.err.println("[Para Styles] Scan-Cache defekt, bitte neu scannen: " + e);
 		}
 	}
 
@@ -79,7 +79,7 @@ public final class StyleStore {
 
 	private static final Map<String, List<PackScanner.Style>> BUILTIN = new ConcurrentHashMap<>();
 
-	/** Styles eines Reiters: erst die aus deinen Packs, dann die eigenen von Paras Styles. */
+	/** Styles eines Reiters: erst die aus deinen Packs, dann die eigenen von Para Styles. */
 	public static synchronized List<PackScanner.Style> forKey(String key) {
 		List<PackScanner.Style> packs = byKey.getOrDefault(key, Collections.emptyList());
 		List<PackScanner.Style> own = BUILTIN.computeIfAbsent(key, Builtins::forKey);
