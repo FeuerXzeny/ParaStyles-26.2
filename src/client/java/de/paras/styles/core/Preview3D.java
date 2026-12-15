@@ -205,11 +205,25 @@ public final class Preview3D {
 	/** End Crystal: drei verschachtelte, schräg gedrehte Würfel (Glas außen, Glas innen, Kern). */
 	private static final double CR_SPIN = 72, CR_TILT = 60, CR_SCALE = 0.5, CR_PITCH = 12;
 
+	/** Anzahl Bilder der Dreh-Animation (alle untereinander in einem Streifen). */
+	public static final int CR_FRAMES = 40;
+
+	/** Ganze Dreh-Animation: CR_FRAMES Bilder size x size untereinander. Endlos-Schleife. */
 	private static int[] crystal(Img t, int size) {
+		int[] out = new int[size * size * CR_FRAMES];
+		for (int f = 0; f < CR_FRAMES; f++) {
+			double ph = f / (double) CR_FRAMES;
+			int[] one = crystalFrame(t, size, CR_SPIN + 360 * ph, Math.sin(ph * Math.PI * 2) * 0.04);
+			System.arraycopy(one, 0, out, f * size * size, size * size);
+		}
+		return out;
+	}
+
+	private static int[] crystalFrame(Img t, int size, double spinDeg, double bob) {
 		double k = t.w / 64.0; // 64x32 Standard, 128x64 bei 32x-Packs ...
 		double[][] glassUv = boxUv(0, 0, 8, k), coreUv = boxUv(32, 0, 8, k);
 		Img[] imgs = {t, t, t, t, t, t};
-		double tilt = Math.toRadians(CR_TILT), spin = Math.toRadians(CR_SPIN);
+		double tilt = Math.toRadians(CR_TILT), spin = Math.toRadians(spinDeg);
 		double[][] step = mm(rotY(spin), rotAxis(Math.sin(Math.PI / 4), 0, Math.sin(Math.PI / 4), tilt));
 		double[][] base = mm(view(Math.toRadians(20), Math.toRadians(CR_PITCH)), scale(CR_SCALE));
 		double[][] outer = mm(base, step);
@@ -219,6 +233,7 @@ public final class Preview3D {
 		cube(f, outer, imgs, glassUv, true);
 		cube(f, inner, imgs, glassUv, true);
 		cube(f, core, imgs, coreUv, true);
+		for (Face x : f) for (double[] q : x.p) q[1] += bob;
 		return raster(f, size, 1.0);
 	}
 

@@ -118,6 +118,7 @@ public final class Cats {
 
 	/** Anzeigename eines Reiters (auch für Sounds und Extras-Blöcke). */
 	public static String name(String key) {
+		if (key.equals("x:item/enchanted_book")) return "Verzauberte Bücher";
 		if (key.startsWith("x:")) return pretty(key.substring(2));
 		Cat c = byId(key);
 		if (c != null) return c.name();

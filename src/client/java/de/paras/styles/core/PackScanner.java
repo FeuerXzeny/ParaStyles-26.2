@@ -80,6 +80,32 @@ public final class PackScanner {
 		return out;
 	}
 
+	/** Gibt es schon als eigene Kategorie (Feuer) bzw. soll nicht in die Liste: Feuer-Bilder, Lagerfeuer, Fire-Layer. */
+	static boolean skipExtra(String n) {
+		return n.matches("(soul_)?fire(_\\d+)?") || n.contains("campfire") || n.contains("fire_layer") || n.contains("firelayer");
+	}
+
+	private static final Set<String> ENCHANTS = Set.of("protection", "fire_protection", "feather_falling", "blast_protection",
+			"projectile_protection", "respiration", "aqua_affinity", "thorns", "depth_strider", "frost_walker", "binding_curse",
+			"soul_speed", "swift_sneak", "sharpness", "smite", "bane_of_arthropods", "knockback", "fire_aspect", "looting",
+			"sweeping_edge", "sweeping", "efficiency", "silk_touch", "unbreaking", "fortune", "power", "punch", "flame", "infinity",
+			"luck_of_the_sea", "lure", "loyalty", "impaling", "riptide", "channeling", "multishot", "quick_charge", "piercing",
+			"mending", "vanishing_curse", "density", "breach", "wind_burst", "lunge");
+	private static final Pattern SIDE = Pattern.compile(
+			"_(\\d+|top|bottom|side|front|back|end|inner|outer|particle|on|off|lit|unlit|open|closed|base|overlay|powered|active|inactive|left|right|upper|lower|tip|middle|stage)\\d*$");
+
+	/** Ein Eintrag pro Block/Item: Seiten (oben, unten, vorne ...), Zustände (an/aus) und Nummern zusammen.
+	 *  Alle Verzauberungs-Bücher landen in einem Eintrag. */
+	static String groupKey(String rel) {
+		String dir = rel.substring(0, rel.indexOf('/') + 1), n = rel.substring(rel.indexOf('/') + 1);
+		String prev;
+		do { prev = n; n = SIDE.matcher(n).replaceFirst(""); } while (!n.equals(prev) && !n.isEmpty());
+		if (n.isEmpty()) n = prev;
+		String e = n.replaceFirst("^(enchanted_book_|book_)", "").replaceFirst("(_book|_enchanted_book)$", "");
+		if (n.startsWith("enchanted_book") || ENCHANTS.contains(e)) return "item/enchanted_book";
+		return dir + n;
+	}
+
 	public static List<Style> scanPack(PackSource src) throws IOException {
 		List<Style> out = new ArrayList<>();
 		Set<String> claimed = new HashSet<>();
@@ -136,20 +162,32 @@ public final class PackScanner {
 			out.add(st);
 		}
 
-		// Extras: alle übrigen Block- und Item-Texturen
+		// Extras: alle übrigen Block- und Item-Texturen.
+		// Nummerierte Varianten (z. B. fire_aspect_1, fire_aspect_2) werden zu einem Eintrag zusammengefasst.
+		java.util.Map<String, List<String>> groups = new java.util.TreeMap<>();
 		for (String f : src.files()) {
 			if (!f.startsWith(MC + "textures/") || !f.endsWith(".png") || claimed.contains(f)) continue;
 			String rel = f.substring((MC + "textures/").length(), f.length() - 4);
 			boolean block = rel.startsWith("block/"), item = rel.startsWith("item/");
 			if (!block && !item) continue;
 			if (rel.indexOf('/') != rel.lastIndexOf('/')) continue; // Unterordner (z. B. Rüstungs-Trims) auslassen
+			if (skipExtra(rel.substring(rel.indexOf('/') + 1))) continue;
+			groups.computeIfAbsent(groupKey(rel), k -> new ArrayList<>()).add(f);
+		}
+		for (var e : groups.entrySet()) {
+			String rel = e.getKey();
+			List<String> fs = e.getValue();
+			String main = MC + "textures/" + rel + ".png"; // Vorschau: am liebsten die Datei mit genau dem Namen
+			fs.sort(java.util.Comparator.<String>comparingInt(x -> x.equals(main) ? 0 : 1).thenComparingInt(String::length).thenComparing(x -> x));
 			Style st = new Style();
 			st.key = "x:" + rel;
 			st.pack = src.name;
-			st.kind = block ? Cats.Kind.BLOCK.name() : Cats.Kind.ITEM.name();
-			st.preview = f;
-			st.files.add(f);
-			if (src.has(f + ".mcmeta")) st.files.add(f + ".mcmeta");
+			st.kind = rel.startsWith("block/") ? Cats.Kind.BLOCK.name() : Cats.Kind.ITEM.name();
+			st.preview = fs.get(0);
+			for (String f : fs) {
+				st.files.add(f);
+				if (src.has(f + ".mcmeta")) st.files.add(f + ".mcmeta");
+			}
 			st.hash = hash(src, st.files);
 			out.add(st);
 		}

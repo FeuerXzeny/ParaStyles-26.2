@@ -40,6 +40,8 @@ public class StyleConfig {
 	public boolean tileGlow = true;
 	/** Scharfe Vorschau (doppelte Auflösung). */
 	public boolean sharp = true;
+	/** Auto-Update: 0 = Automatisch, 1 = Fragen, 2 = Aus. */
+	public int updateMode = 1;
 
 	// ---------- Presets ----------
 	public static class Preset {

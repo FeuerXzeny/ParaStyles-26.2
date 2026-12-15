@@ -33,8 +33,9 @@ public final class PreviewTex {
 		if (id != null) return id;
 		try {
 			if (ctor == null) setup();
-			NativeImage img = new NativeImage(size, size, false);
-			for (int y = 0; y < size; y++) for (int x = 0; x < size; x++) img.setPixel(x, y, px[y * size + x]);
+			int h = px.length / size; // Animationen: mehrere Bilder untereinander
+			NativeImage img = new NativeImage(size, h, false);
+			for (int y = 0; y < h; y++) for (int x = 0; x < size; x++) img.setPixel(x, y, px[y * size + x]);
 			Object tex = ctorSupplier ? ctor.newInstance((Supplier<String>) () -> "parasstyles_preview", img) : ctor.newInstance(img);
 			id = Identifier.fromNamespaceAndPath("parasstyles", "preview/" + (counter++));
 			register.invoke(Minecraft.getInstance().getTextureManager(), id, tex);

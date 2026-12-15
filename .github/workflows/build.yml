@@ -4,11 +4,14 @@ on:
   push:
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - uses: actions/setup-java@v5
         with:
           distribution: temurin
@@ -18,7 +21,18 @@ jobs:
           chmod +x gradlew
           ./gradlew build
       - name: JAR hochladen
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v5
         with:
           name: paras-styles-jar
           path: build/libs/paras-styles-*[0-9].jar
+      - name: Release fuer Auto-Update veroeffentlichen
+        if: github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          VER=$(grep '^version=' gradle.properties | cut -d= -f2 | tr -d '[:space:]')
+          if gh release view "v$VER" >/dev/null 2>&1; then
+            echo "Release v$VER gibt es schon - Version nicht erhoeht, nichts zu tun."
+          else
+            gh release create "v$VER" build/libs/paras-styles-*[0-9].jar --title "Paras Styles v$VER" --notes "Automatisch gebaut. Die Mod laedt dieses Update selbst."
+          fi

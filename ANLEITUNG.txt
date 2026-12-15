@@ -1,4 +1,18 @@
-PARAS STYLES v1.3 - Minecraft 26.2
+PARAS STYLES v1.5 - Minecraft 26.2
+
+NEU IN v1.5
+- Auto-Update: Beim Start sucht die Mod nach einer neuen Version auf GitHub
+  (FeuerXzeny/ParaStyles-26.2). Im Hauptmenue kommt "Neue Version installieren? Ja/Nein".
+  Nach "Ja" wird geladen, beim Beenden von Minecraft wird die alte JAR ausgetauscht.
+  Einstellungen -> Updates: Automatisch / Fragen (Standard) / Aus.
+
+NEU IN v1.4
+- Crystals drehen sich in der Vorschau (animiert).
+- Pack-Liste aufgeraeumt: versteckte Mac-Dateien ("._...") weg, Feuer-Bilder, Lagerfeuer
+  und Fire-Layer weg (Feuer hat eine eigene Kategorie).
+- Alle Seiten/Zustaende/Nummern eines Blocks oder Items sind ein Eintrag
+  (z. B. Ofen oben/seite/vorne/an). Alle Verzauberungs-Buecher = "Verzauberte Buecher".
+- Beim ersten Oeffnen wird einmal automatisch neu gescannt.
 ==================================
 
 WAS IST DAS?
@@ -58,4 +72,4 @@ UNGETESTET
 
 GITHUB
 Eigenes Repository verwenden (nicht das von Paras Zockhilfe)!
-Artifact heisst: paras-styles-jar  ->  paras-styles-26.2-1.3.0.jar
+Artifact heisst: paras-styles-jar  ->  paras-styles-26.2-1.5.0.jar

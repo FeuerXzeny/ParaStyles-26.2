@@ -35,6 +35,13 @@ public abstract class PackSource implements Closeable {
 		return new Zip(p);
 	}
 
+	/** Müll-Dateien vom Mac ("__MACOSX/", "._datei.png") und andere versteckte Dateien ignorieren. */
+	public static boolean junk(String f) {
+		if (f.startsWith("__MACOSX/") || f.contains("/__MACOSX/")) return true;
+		for (String part : f.split("/")) if (part.startsWith(".")) return true;
+		return false;
+	}
+
 	/** Ist das überhaupt ein Texture Pack (pack.mcmeta vorhanden)? */
 	public boolean valid() { return has("pack.mcmeta"); }
 
@@ -49,7 +56,7 @@ public abstract class PackSource implements Closeable {
 			Enumeration<? extends ZipEntry> en = zip.entries();
 			while (en.hasMoreElements()) {
 				ZipEntry e = en.nextElement();
-				if (!e.isDirectory()) all.add(e.getName().replace('\\', '/'));
+				if (!e.isDirectory() && !junk(e.getName().replace('\\', '/'))) all.add(e.getName().replace('\\', '/'));
 			}
 			// pack.mcmeta finden (ganz oben oder eine Ebene tiefer)
 			String best = null;
@@ -78,7 +85,7 @@ public abstract class PackSource implements Closeable {
 		Dir(Path p) throws IOException {
 			super(p);
 			try (Stream<Path> s = Files.walk(p)) {
-				s.filter(Files::isRegularFile).forEach(f -> files.add(p.relativize(f).toString().replace('\\', '/')));
+				s.filter(Files::isRegularFile).map(f -> p.relativize(f).toString().replace('\\', '/')).filter(f -> !junk(f)).forEach(files::add);
 			}
 		}
 

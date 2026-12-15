@@ -107,6 +107,10 @@ public class StylesScreen extends Screen {
 			.add(ControlList.header("Größe in der Hand"))
 			.add(ControlList.toggle("Größe in der Hand aktiv", () -> c.handEnabled, v -> c.handEnabled = v))
 			.add(ControlList.button("Alle Hand-Größen zurücksetzen", null, () -> { c.hand.clear(); StyleConfig.save(); }, true))
+			.add(ControlList.header("Updates"))
+			.add(ControlList.cycle("Updates", new String[]{"Automatisch", "Fragen", "Aus"}, () -> c.updateMode, v -> c.updateMode = v))
+			.add(ControlList.button("Jetzt nach Updates suchen", () -> "Jetzt nach Updates suchen  (du hast v" + de.paras.styles.update.Updater.current() + ")",
+					() -> { de.paras.styles.update.Updater.checkAsync(true); this.minecraft.gui.setScreen(new de.paras.styles.update.UpdateScreen(this)); }, false))
 			.add(ControlList.header("Info"))
 			.add(ControlList.info("Packs-Ordner: .minecraft/resourcepacks"))
 			.add(ControlList.info("Erzeugtes Pack: ParasStyles (wird bei Anwenden neu gebaut)"));
@@ -491,14 +495,17 @@ public class StylesScreen extends Screen {
 		g.pose().pushMatrix();
 		g.pose().translate(x, y);
 		g.pose().scale(size / (float) n);
+		int frames = Math.max(1, px.length / (n * n));
+		int frame = frames == 1 ? 0 : (int) (System.currentTimeMillis() / (3600 / frames) % frames); // 3,6 s pro Umdrehung
+		int base = frame * n * n;
 		if (tex != null) {
-			g.blit(RenderPipelines.GUI_TEXTURED, tex, 0, 0, 0, 0, n, n, n, n);
+			g.blit(RenderPipelines.GUI_TEXTURED, tex, 0, 0, 0, frame * n, n, n, n, n * frames);
 		} else {
 			// Notlösung: in halber Auflösung, gleiche Farben am Stück
 			for (int yy = 0; yy < n; yy += 2) {
 				int start = -1, col = 0;
 				for (int xx = 0; xx <= n; xx += 2) {
-					int c = xx < n ? px[yy * n + xx] : 0;
+					int c = xx < n ? px[base + yy * n + xx] : 0;
 					if (((c >>> 24) & 255) < 16) c = 0;
 					if (c != col || xx == n) {
 						if (col != 0 && start >= 0) g.fill(start, yy, xx, yy + 2, col);

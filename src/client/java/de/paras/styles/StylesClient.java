@@ -2,8 +2,12 @@ package de.paras.styles;
 
 import com.mojang.blaze3d.platform.InputConstants;
 import de.paras.styles.ui.StylesScreen;
+import de.paras.styles.update.UpdateScreen;
+import de.paras.styles.update.Updater;
 import net.fabricmc.api.ClientModInitializer;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import net.minecraft.client.gui.screens.TitleScreen;
 import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.resources.Identifier;
@@ -24,7 +28,15 @@ public class StylesClient implements ClientModInitializer {
 		OPEN = KeyMappingHelper.registerKeyMapping(new KeyMapping(
 				"key.parasstyles.menu", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_O, category));
 
+		// Auto-Update: beim Start suchen, im Hauptmenü fragen, beim Beenden austauschen
+		ClientLifecycleEvents.CLIENT_STARTED.register(mc -> Updater.checkAsync(false));
+		ClientLifecycleEvents.CLIENT_STOPPING.register(mc -> Updater.installOnExit());
+
 		ClientTickEvents.END_CLIENT_TICK.register(mc -> {
+			if (Updater.showPrompt && mc.gui.screen() instanceof TitleScreen title) {
+				Updater.showPrompt = false;
+				mc.gui.setScreen(new UpdateScreen(title));
+			}
 			while (OPEN.consumeClick()) {
 				if (mc.gui.screen() == null) mc.gui.setScreen(new StylesScreen());
 			}
