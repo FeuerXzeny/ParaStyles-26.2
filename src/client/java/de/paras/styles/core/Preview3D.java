@@ -165,6 +165,7 @@ public final class Preview3D {
 	public static int[] render(String kind, String preview, Tex tex, int size) {
 		if ("SKY".equals(kind)) return skySet(preview, tex, size);
 		if ("HUD".equals(kind)) return Hud.preview(preview, tex, size);
+		if ("GUI".equals(kind)) return Hud.gui(preview, tex, size);
 		BufferedImage main = tex.get(preview);
 		if (main == null) return new int[size * size];
 		return switch (kind) {

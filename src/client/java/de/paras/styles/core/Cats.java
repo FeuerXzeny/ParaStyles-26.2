@@ -7,7 +7,7 @@ import java.util.List;
 public final class Cats {
 	private Cats() {}
 
-	public enum Kind { CRYSTAL, ANCHOR, BLOCK, ITEM, GLINT, SKY, SOUND, HUD }
+	public enum Kind { CRYSTAL, ANCHOR, BLOCK, ITEM, GLINT, SKY, SOUND, HUD, GUI }
 
 	/**
 	 * @param files  Texturen relativ zu assets/minecraft/ (die erste vorhandene wird für die Vorschau genutzt)
@@ -75,6 +75,14 @@ public final class Cats {
 							T + "gui/sprites/hud/hotbar_offhand_left.png", T + "gui/sprites/hud/hotbar_offhand_right.png",
 							T + "gui/sprites/hud/hotbar_attack_indicator_background.png",
 							T + "gui/sprites/hud/hotbar_attack_indicator_progress.png", T + "gui/widgets.png"),
+					List.of(), List.of()),
+			new Cat("gui_inventory", "Inventar", "minecraft:crafting_table", Kind.GUI,
+					List.of(T + "gui/container/inventory.png"), List.of(), List.of()),
+			new Cat("gui_chest", "Kisten", "minecraft:chest", Kind.GUI,
+					List.of(T + "gui/container/generic_54.png", T + "gui/container/shulker_box.png"), List.of(), List.of()),
+			new Cat("gui_anvil", "Amboss", "minecraft:anvil", Kind.GUI,
+					List.of(T + "gui/container/anvil.png", T + "gui/sprites/container/anvil/error.png",
+							T + "gui/sprites/container/anvil/text_field.png", T + "gui/sprites/container/anvil/text_field_disabled.png"),
 					List.of(), List.of()),
 			new Cat("sky", "Skies", "minecraft:sunflower", Kind.SKY,
 					List.of(E + "celestial/sun.png", E + "sun.png", E + "celestial/moon/full_moon.png", E + "celestial/moon/waning_gibbous.png",

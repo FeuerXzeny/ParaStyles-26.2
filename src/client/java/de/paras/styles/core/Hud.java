@@ -76,6 +76,23 @@ public final class Hud {
 		return out;
 	}
 
+	/** Vorschau für Fenster (Inventar, Kiste, Amboss): der benutzte Bereich (176 x 166 von 256) passend verkleinert. */
+	public static int[] gui(String preview, Preview3D.Tex tex, int size) {
+		BufferedImage im = tex.get(preview);
+		int[] out = new int[size * size];
+		if (im == null) return out;
+		double k = im.getWidth() / 256.0;
+		double gw = 176, gh = preview.endsWith("generic_54.png") ? 222 : 166;
+		double s = Math.min(size / gw, size / gh);
+		int ox = (int) ((size - gw * s) / 2), oy = (int) ((size - gh * s) / 2);
+		for (int py = 0; py < size; py++) for (int px = 0; px < size; px++) {
+			double vx = (px - ox) / s, vy = (py - oy) / s;
+			if (vx < 0 || vy < 0 || vx >= gw || vy >= gh) continue;
+			out[py * size + px] = sample(im, vx * k, vy * k);
+		}
+		return out;
+	}
+
 	private static int sample(BufferedImage im, double x, double y) {
 		int ix = (int) x, iy = (int) y;
 		if (ix < 0 || iy < 0 || ix >= im.getWidth() || iy >= im.getHeight()) return 0;

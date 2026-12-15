@@ -1,4 +1,8 @@
-PARAS STYLES v1.5.5 - Minecraft 26.2
+PARAS STYLES v1.5.6 - Minecraft 26.2
+
+NEU IN v1.5.6
+- EXTRAS -> GUI: Inventar, Kisten (Kiste/Doppelkiste/Enderkiste/Fass + Shulker) und Amboss aus Packs
+  waehlen - z. B. dunkle Inventare.
 
 NEU IN v1.5.5
 - Pack-Liste noch aufgeraeumter: Dripstone, Redstone-Staub, Schild, Armbrust, Schallplatten,
@@ -92,4 +96,4 @@ UNGETESTET
 
 GITHUB
 Eigenes Repository verwenden (nicht das von Paras Zockhilfe)!
-Artifact heisst: paras-styles-jar  ->  paras-styles-26.2-1.5.5.jar
+Artifact heisst: paras-styles-jar  ->  paras-styles-26.2-1.5.6.jar
