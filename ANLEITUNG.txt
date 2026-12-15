@@ -1,0 +1,61 @@
+PARAS STYLES v1.3 - Minecraft 26.2
+==================================
+
+WAS IST DAS?
+Eine eigene Mod (unabhaengig von Paras Zockhilfe). Du suchst dir aus allen deinen
+Texture Packs einzelne Texturen aus und kombinierst sie - z. B. Crystals aus Pack B,
+Anchors aus Pack A, Gapples aus Pack C.
+
+OEFFNEN: Taste O (aenderbar unter Optionen > Steuerung > Paras Styles)
+
+SO GEHT'S
+1. Alle Texture Packs (ZIP oder Ordner) in .minecraft/resourcepacks legen.
+   Sie muessen dort NICHT aktiviert sein.
+2. Im Spiel O druecken -> unten "Scan". Beim ersten Oeffnen scannt die Mod automatisch.
+3. Links einen Reiter waehlen:
+   ITEMS:  Crystals, Perlen, Totems, Gapples, XP-Flaschen, Obsidian, Anchors, Glowstone,
+           Cobwebs, Wind Charges, Maces, Feuer - darunter ALLE weiteren Bloecke/Items
+           aus deinen Packs (Suche oben in der Mitte).
+   EXTRAS: Armor Glint (aus Packs + eigene Farben: Rot, Blau, Gruen, Gold, Pink, Tuerkis,
+           Weiss, Dunkel-Lila, Regenbogen)
+           Sounds: Hit-Sounds, Shield-Break, Shield-Block, Totem-Pop - je 28 Sounds,
+           mit dem Play-Knopf vorher anhoeren
+           Skies: komplette Himmel - pro Pack alles zusammen (Sonne, Mond, Wolken,
+           End-Himmel und, falls drin, die ganze Skybox). Eigene: Klassik Pixel,
+           Klarer Himmel, Blutnacht, Eisnacht.
+4. Style anklicken = auswaehlen. Doppelklick = sofort anwenden.
+5. Unten "Anwenden": die Mod baut daraus das Pack "ParasStyles", legt es GANZ OBEN
+   auf deine Pack-Liste und laedt die Texturen neu.
+   "Alles zuruecksetzen" = alles wieder Standard.
+6. "Groesse in der Hand" oben im Reiter: Item-Groesse in der Hand (pro Reiter).
+   Im Reiter "Feuer" steht dort "Feuer-Hoehe": wie viel Feuer du im Bild siehst, wenn du
+   brennst (Feuer auf Bloecken bleibt normal). Danach "Anwenden".
+7. "Einstellungen" oben rechts: Hintergrund, Farben, Partikel, Kachelgroesse usw.
+
+PRESETS (oben rechts "Presets")
+- Links Namen eingeben -> Speichern: speichert deine aktuelle Auswahl (alle Reiter)
+  plus die Groessen in der Hand. Gleicher Name = ueberschreiben.
+- Laden = Kombi uebernehmen (mit "Beim Laden sofort anwenden" direkt angewendet).
+- Ueberschreiben = aktuelle Auswahl unter diesem Namen speichern.
+- x zweimal klicken = loeschen.
+- Fehlt ein Pack aus dem Preset, bleibt der Reiter auf Standard (Hinweis unten).
+
+GUT ZU WISSEN
+- Sounds ersetzen das Minecraft-Geraeusch fuer alle (z. B. auch Treffer anderer Spieler).
+- Skies mit "SKYBOX": komplette Skybox-Bilder laufen nur mit der Mod Nuit (hast du).
+  OptiFine-Skyboxen brauchen zusaetzlich "Nuit Interop". Ohne die Mods aendern sich
+  nur Sonne, Mond, Wolken und End-Himmel.
+- "Standard" = keine Aenderung durch Paras Styles (deine normalen Packs gelten).
+- Packs mit eigenen 3D-Modellen (z. B. 3D-Totems) werden mitkopiert, Kachel zeigt "3D".
+- Das Pack "ParasStyles" nicht von Hand aendern - es wird bei "Anwenden" neu gebaut.
+- Scan-Ergebnis: config/paras_styles_scan.json, Einstellungen: config/paras_styles.json
+
+UNGETESTET
+- Nicht im echten Minecraft getestet. Scanner und 3D-Vorschau wurden mit echten
+  Texture-Pack-Dateien getestet (ausserhalb von Minecraft).
+- Falls die Vorschau als Textur nicht klappt, zeichnet die Mod sie automatisch Pixel
+  fuer Pixel (etwas langsamer). Im Log steht dann "Vorschau-Texturen nicht moeglich".
+
+GITHUB
+Eigenes Repository verwenden (nicht das von Paras Zockhilfe)!
+Artifact heisst: paras-styles-jar  ->  paras-styles-26.2-1.3.0.jar

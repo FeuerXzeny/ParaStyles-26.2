@@ -1,0 +1,217 @@
+package de.paras.styles;
+
+import com.google.gson.JsonArray;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
+import de.paras.styles.core.Builtins;
+import de.paras.styles.core.Cats;
+import de.paras.styles.core.FireLow;
+import de.paras.styles.core.PackScanner;
+import de.paras.styles.core.PackSource;
+import net.minecraft.client.Minecraft;
+import net.minecraft.server.packs.repository.PackRepository;
+
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.stream.Stream;
+
+/**
+ * "Anwenden": baut aus deiner Auswahl ein eigenes Texture Pack (resourcepacks/ParasStyles),
+ * legt es ganz oben auf deine Pack-Liste und lädt die Texturen neu.
+ */
+public final class Applier {
+	private Applier() {}
+
+	public static final String PACK = "ParasStyles";
+	public static volatile boolean busy;
+
+	public static void applyAsync(Runnable after) {
+		if (busy) return;
+		busy = true;
+		StyleStore.status = "Baue ParasStyles-Pack ...";
+		Minecraft mc = Minecraft.getInstance();
+		List<String> selectedIds = new ArrayList<>(mc.getResourcePackRepository().getSelectedIds());
+		Map<String, String> chosen = new HashMap<>(StyleConfig.get().chosen);
+		float fireHeight = StyleConfig.get().fireHeight;
+		new Thread(() -> {
+			int n = 0;
+			try {
+				n = build(chosen, selectedIds, fireHeight);
+				int count = n;
+				mc.execute(() -> {
+					activate(mc);
+					StyleStore.status = count == 0 ? "Alles auf Standard - Texturen werden neu geladen" : count + " Styles angewendet - Texturen werden neu geladen";
+					busy = false;
+					after.run();
+				});
+			} catch (Exception e) {
+				e.printStackTrace();
+				StyleStore.status = "Anwenden fehlgeschlagen: " + e.getMessage();
+				busy = false;
+				mc.execute(after);
+			}
+		}, "Paras Styles Apply").start();
+	}
+
+	/** Schreibt das Pack neu. Gibt zurück, wie viele Styles drin sind. */
+	private static int build(Map<String, String> chosen, List<String> selectedIds, float fireHeight) throws IOException {
+		Path dir = StyleStore.packsDir().resolve(PACK);
+		deleteTree(dir);
+		Files.createDirectories(dir);
+		Files.writeString(dir.resolve("pack.mcmeta"), mcmeta(selectedIds), StandardCharsets.UTF_8);
+		int n = 0;
+		StringBuilder info = new StringBuilder("Erzeugt von Paras Styles. Nicht von Hand ändern - wird bei 'Anwenden' neu gebaut.\n\n");
+		JsonObject sounds = new JsonObject();
+		for (Map.Entry<String, String> e : chosen.entrySet()) {
+			PackScanner.Style st = StyleStore.find(e.getKey(), e.getValue());
+			if (st == null) continue;
+			if (st.builtin) {
+				if ("SOUND".equals(st.kind)) {
+					Cats.SoundCat sc = Cats.sound(e.getKey());
+					if (sc == null) continue;
+					for (String ev : sc.events()) {
+						JsonObject snd = new JsonObject();
+						snd.addProperty("name", st.sound);
+						snd.addProperty("type", "event");
+						snd.addProperty("pitch", st.pitch);
+						JsonArray arr = new JsonArray();
+						arr.add(snd);
+						JsonObject entry = new JsonObject();
+						entry.addProperty("replace", true);
+						entry.add("sounds", arr);
+						sounds.add(ev, entry);
+					}
+				} else {
+					for (Map.Entry<String, byte[]> f : Builtins.files(st).entrySet()) write(dir, f.getKey(), f.getValue());
+				}
+				n++;
+				info.append(e.getKey()).append(" <- ").append(st.pack).append('\n');
+				continue;
+			}
+			try (PackSource src = PackSource.open(StyleStore.packsDir().resolve(st.pack))) {
+				for (String f : st.files) {
+					if (!src.has(f)) continue;
+					Path out = dir.resolve(f);
+					if (!out.normalize().startsWith(dir)) continue;
+					Files.createDirectories(out.getParent());
+					Files.write(out, src.read(f));
+				}
+				n++;
+				info.append(e.getKey()).append(" <- ").append(st.pack).append('\n');
+			} catch (Exception ex) {
+				System.err.println("[Paras Styles] Konnte " + st.pack + " nicht lesen: " + ex);
+			}
+		}
+		if (sounds.size() > 0) write(dir, PackScanner.MC + "sounds.json", sounds.toString().getBytes(StandardCharsets.UTF_8));
+		if (fireHeight < 0.99f && lowerFire(dir, chosen, fireHeight)) {
+			n++;
+			info.append("Feuer-Höhe: ").append(Math.round(fireHeight * 100)).append("%\n");
+		}
+		Files.writeString(dir.resolve("paras_styles_info.txt"), info.toString(), StandardCharsets.UTF_8);
+		return n;
+	}
+
+	private static void write(Path dir, String rel, byte[] data) throws IOException {
+		Path out = dir.resolve(rel);
+		if (!out.normalize().startsWith(dir)) return;
+		Files.createDirectories(out.getParent());
+		Files.write(out, data);
+	}
+
+	/**
+	 * Feuer im Bild absenken: fire_1 wird nach unten verschoben, die Block-Modelle zeigen auf eine
+	 * unveränderte Kopie (paras_fire_1), damit Feuer auf Blöcken normal bleibt.
+	 */
+	private static boolean lowerFire(Path dir, Map<String, String> chosen, float height) {
+		String tex = PackScanner.MC + "textures/block/fire_1.png";
+		byte[] png = null, meta = null;
+		PackScanner.Style st = chosen.containsKey("fire") ? StyleStore.find("fire", chosen.get("fire")) : null;
+		if (st != null && !st.builtin) {
+			try (PackSource src = PackSource.open(StyleStore.packsDir().resolve(st.pack))) {
+				if (src.has(tex)) png = src.read(tex);
+				if (src.has(tex + ".mcmeta")) meta = src.read(tex + ".mcmeta");
+			} catch (Exception ignored) {
+			}
+		}
+		if (png == null) {
+			png = Builtins.vanilla(tex);
+			meta = Builtins.vanilla(tex + ".mcmeta");
+		}
+		if (png == null) {
+			System.err.println("[Paras Styles] Feuer-Textur nicht gefunden - Feuer-Höhe übersprungen");
+			return false;
+		}
+		try {
+			String base = PackScanner.MC + "textures/block/";
+			write(dir, base + "paras_fire_1.png", png);
+			write(dir, base + "fire_1.png", FireLow.lower(png, height));
+			if (meta != null) {
+				write(dir, base + "paras_fire_1.png.mcmeta", meta);
+				write(dir, base + "fire_1.png.mcmeta", meta);
+			}
+			for (String[] m : FireLow.MODELS_1)
+				write(dir, PackScanner.MC + "models/block/" + m[0] + ".json", FireLow.model(m[1]).getBytes(StandardCharsets.UTF_8));
+			return true;
+		} catch (IOException e) {
+			System.err.println("[Paras Styles] Feuer-Höhe fehlgeschlagen: " + e);
+			return false;
+		}
+	}
+
+	/**
+	 * pack.mcmeta: Formatangaben von einem Pack übernehmen, das gerade bei dir aktiv ist
+	 * (das funktioniert sicher mit deiner Minecraft-Version). Sonst ein Standardwert.
+	 */
+	private static String mcmeta(List<String> selectedIds) {
+		for (int i = selectedIds.size() - 1; i >= 0; i--) {
+			String id = selectedIds.get(i);
+			if (!id.startsWith("file/")) continue;
+			String name = id.substring(5);
+			if (name.equals(PACK)) continue;
+			Path p = StyleStore.packsDir().resolve(name);
+			if (!Files.exists(p)) continue;
+			try (PackSource src = PackSource.open(p)) {
+				JsonObject root = JsonParser.parseString(new String(src.read("pack.mcmeta"), StandardCharsets.UTF_8)).getAsJsonObject();
+				JsonObject pack = root.getAsJsonObject("pack");
+				JsonObject outPack = new JsonObject();
+				for (String k : new String[]{"pack_format", "supported_formats", "min_format", "max_format"})
+					if (pack.has(k)) outPack.add(k, pack.get(k));
+				outPack.addProperty("description", "Paras Styles - deine Auswahl");
+				JsonObject out = new JsonObject();
+				out.add("pack", outPack);
+				return out.toString();
+			} catch (Exception ignored) {
+			}
+		}
+		return FALLBACK_MCMETA;
+	}
+
+	/** Für Minecraft 26.2 (Format wie aktuelle 26.2-Packs). */
+	static final String FALLBACK_MCMETA = "{\"pack\":{\"description\":\"Paras Styles - deine Auswahl\",\"min_format\":84,\"max_format\":999}}";
+
+	/** Pack auswählen (ganz oben) und Texturen neu laden. */
+	private static void activate(Minecraft mc) {
+		PackRepository repo = mc.getResourcePackRepository();
+		repo.reload();
+		String id = "file/" + PACK;
+		repo.removePack(id);
+		repo.addPack(id);
+		List<String> before = new ArrayList<>(mc.options.resourcePacks);
+		mc.options.updateResourcePacks(repo);
+		if (before.equals(mc.options.resourcePacks)) mc.reloadResourcePacks();
+	}
+
+	private static void deleteTree(Path dir) throws IOException {
+		if (!Files.exists(dir)) return;
+		try (Stream<Path> s = Files.walk(dir)) {
+			for (Path p : s.sorted(Comparator.reverseOrder()).toList()) Files.deleteIfExists(p);
+		}
+	}
+}

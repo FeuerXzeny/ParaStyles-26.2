@@ -1,0 +1,11 @@
+{
+	"required": false,
+	"package": "de.paras.styles.mixin",
+	"compatibilityLevel": "JAVA_25",
+	"client": [
+		"ItemInHandRendererMixin"
+	],
+	"injectors": {
+		"defaultRequire": 0
+	}
+}
