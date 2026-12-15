@@ -94,6 +94,8 @@ public class StylesScreen extends Screen {
 		settingsList = new ControlList(this.font);
 		settingsList.add(ControlList.header("Hintergrund"))
 			.add(ControlList.cycle("Stil", Theme.BG_NAMES, () -> c.bgStyle, v -> c.bgStyle = v))
+			.add(ControlList.cycle("Motiv im Fenster", de.paras.styles.core.Motifs.NAMES, () -> c.motif, v -> c.motif = v))
+			.add(ControlList.slider("Motiv-Abdunklung", 0, 80, 5, () -> c.motifDim, v -> c.motifDim = (int) v, v -> (int) v + "%"))
 			.add(ControlList.slider("Abdunklung (Glas)", 0, 90, 5, () -> c.dim, v -> c.dim = (int) v, v -> (int) v + "%"))
 			.add(ControlList.toggle("Partikel", () -> c.particles, v -> c.particles = v))
 			.add(ControlList.cycle("Partikel-Art", Theme.PARTICLE_NAMES, () -> c.particleStyle, v -> c.particleStyle = v))
@@ -184,7 +186,7 @@ public class StylesScreen extends Screen {
 		backdrop(g);
 		int x = px(), y = py(), w = pw(), h = ph();
 		Ui.round(g, x - 1, y - 1, w + 2, h + 2, Theme.accentA(90));
-		Ui.round(g, x, y, w, h, Theme.glass() ? 0xC00B0F1A : 0xE60B0F1A);
+		if (!drawMotif(g, x, y, w, h)) Ui.round(g, x, y, w, h, Theme.glass() ? 0xC00B0F1A : 0xE60B0F1A);
 
 		header(g, mx, my);
 		presetName.visible = presets && !settings;
@@ -482,6 +484,29 @@ public class StylesScreen extends Screen {
 		} catch (Exception e) {
 			StyleStore.status = "Sound nicht abspielbar: " + event;
 		}
+	}
+
+	private static final Map<Integer, int[]> MOTIFS = new HashMap<>();
+
+	/** Motiv als Fenster-Hintergrund (außen bleibt der normale Stil, z. B. Glas). false = kein Motiv. */
+	private boolean drawMotif(GuiGraphicsExtractor g, int x, int y, int w, int h) {
+		StyleConfig c = StyleConfig.get();
+		int id = Math.floorMod(c.motif, de.paras.styles.core.Motifs.NAMES.length);
+		if (id == 0) return false;
+		int[] px = MOTIFS.computeIfAbsent(id, de.paras.styles.core.Motifs::render);
+		if (px == null) return false;
+		int mw = de.paras.styles.core.Motifs.W, mh = de.paras.styles.core.Motifs.H;
+		Identifier tex = PreviewTex.get("parasstyles_motif_" + id, px, mw);
+		if (tex == null) return false;
+		g.pose().pushMatrix();
+		g.pose().translate(x, y);
+		g.pose().scale(w / (float) mw, h / (float) mh);
+		g.blit(RenderPipelines.GUI_TEXTURED, tex, 0, 0, 0, 0, mw, mh, mw, mh);
+		g.pose().popMatrix();
+		int extra = (id == 3 || id == 6) ? 20 : 0; // helle Motive (Schnee, Kirschblüte) etwas dunkler, damit Schrift lesbar bleibt
+		int a = Math.max(0, Math.min(95, c.motifDim + extra)) * 255 / 100;
+		g.fill(x, y, x + w, y + h, Ui.argb(0x080A12, a));
+		return true;
 	}
 
 	/** Vorschau zeichnen: als Textur (schnell) oder Pixel für Pixel (Notlösung). */

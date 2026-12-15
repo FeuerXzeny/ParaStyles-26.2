@@ -40,6 +40,9 @@ public class StyleConfig {
 	public boolean tileGlow = true;
 	/** Scharfe Vorschau (doppelte Auflösung). */
 	public boolean sharp = true;
+	/** Motiv im Fenster (0 = keins, siehe core.Motifs) und wie stark es abgedunkelt wird (Prozent). */
+	public int motif = 0;
+	public int motifDim = 45;
 	/** Auto-Update: 0 = Automatisch, 1 = Fragen, 2 = Aus. */
 	public int updateMode = 1;
 
