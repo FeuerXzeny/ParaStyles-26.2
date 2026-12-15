@@ -142,7 +142,17 @@ public final class PackScanner {
 			if (cat.kind() == Cats.Kind.CRYSTAL && st.preview != null && !st.preview.contains("entity/")) st.kind = Cats.Kind.ITEM.name();
 			// Anchor: ohne geladene Oberseite die erste vorhandene als Block zeigen
 			if (cat.kind() == Cats.Kind.ANCHOR && st.preview != null && !st.preview.endsWith("respawn_anchor_top.png")) st.kind = Cats.Kind.BLOCK.name();
+			// Hotbar: altes widgets.png nur, wenn es keine neuen Hotbar-Bilder gibt
+			if (cat.kind() == Cats.Kind.HUD && files.size() > 1 && files.contains(Hud.WIDGETS)) {
+				files.remove(Hud.WIDGETS);
+				if (Hud.WIDGETS.equals(st.preview)) st.preview = files.isEmpty() ? null : files.iterator().next();
+			}
 			for (String m : cat.models()) {
+				if (m.startsWith("bs:")) { // Blockstate
+					String bs = MC + "blockstates/" + m.substring(3) + ".json";
+					if (src.has(bs)) { files.add(bs); addRefs(src, bs, files, 0); st.model = true; }
+					continue;
+				}
 				int before = files.size();
 				addModelTree(src, m.contains("/") ? "minecraft:" + m : "minecraft:item/" + m, files, 0);
 				if (!m.contains("/") && src.has(MC + "items/" + m + ".json")) {
@@ -155,7 +165,7 @@ public final class PackScanner {
 			if (st.preview == null) { // nur Modell, keine Standard-Textur: erste Textur aus dem Modell zeigen
 				for (String f : files) if (f.endsWith(".png")) { st.preview = f; break; }
 				if (st.preview == null) continue;
-				st.kind = Cats.Kind.ITEM.name();
+				st.kind = (cat.kind() == Cats.Kind.ANCHOR || cat.kind() == Cats.Kind.BLOCK ? Cats.Kind.BLOCK : Cats.Kind.ITEM).name();
 			}
 			st.files.addAll(files);
 			st.hash = hash(src, files);

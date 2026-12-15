@@ -7,7 +7,7 @@ import java.util.List;
 public final class Cats {
 	private Cats() {}
 
-	public enum Kind { CRYSTAL, ANCHOR, BLOCK, ITEM, GLINT, SKY, SOUND }
+	public enum Kind { CRYSTAL, ANCHOR, BLOCK, ITEM, GLINT, SKY, SOUND, HUD }
 
 	/**
 	 * @param files  Texturen relativ zu assets/minecraft/ (die erste vorhandene wird für die Vorschau genutzt)
@@ -46,7 +46,10 @@ public final class Cats {
 					List.of(T + "block/respawn_anchor_top.png", T + "block/respawn_anchor_side4.png", T + "block/respawn_anchor_top_off.png",
 							T + "block/respawn_anchor_side0.png", T + "block/respawn_anchor_side1.png", T + "block/respawn_anchor_side2.png",
 							T + "block/respawn_anchor_side3.png", T + "block/respawn_anchor_bottom.png"),
-					List.of(), List.of("minecraft:respawn_anchor")),
+					// eigene Block-Modelle + Blockstate der Packs mitnehmen (viele Anchor-Packs nutzen eigene Modelle/Texturnamen)
+					List.of("bs:respawn_anchor", "block/respawn_anchor_0", "block/respawn_anchor_1", "block/respawn_anchor_2",
+							"block/respawn_anchor_3", "block/respawn_anchor_4", "respawn_anchor"),
+					List.of("minecraft:respawn_anchor")),
 			new Cat("glowstone", "Glowstone", "minecraft:glowstone", Kind.BLOCK,
 					List.of(T + "block/glowstone.png"), List.of(), List.of("minecraft:glowstone")),
 			new Cat("cobwebs", "Cobwebs", "minecraft:cobweb", Kind.ITEM,
@@ -66,6 +69,12 @@ public final class Cats {
 	public static final List<Cat> EXTRA = List.of(
 			new Cat("glint", "Armor Glint", "minecraft:enchanted_book", Kind.GLINT,
 					List.of(T + "misc/enchanted_glint_armor.png", T + "misc/enchanted_glint_item.png", T + "misc/enchanted_item_glint.png"),
+					List.of(), List.of()),
+			new Cat("hotbar", "Hotbar", "minecraft:chest", Kind.HUD,
+					List.of(T + "gui/sprites/hud/hotbar.png", T + "gui/sprites/hud/hotbar_selection.png",
+							T + "gui/sprites/hud/hotbar_offhand_left.png", T + "gui/sprites/hud/hotbar_offhand_right.png",
+							T + "gui/sprites/hud/hotbar_attack_indicator_background.png",
+							T + "gui/sprites/hud/hotbar_attack_indicator_progress.png", T + "gui/widgets.png"),
 					List.of(), List.of()),
 			new Cat("sky", "Skies", "minecraft:sunflower", Kind.SKY,
 					List.of(E + "celestial/sun.png", E + "sun.png", E + "celestial/moon/full_moon.png", E + "celestial/moon/waning_gibbous.png",

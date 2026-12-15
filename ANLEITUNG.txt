@@ -1,4 +1,8 @@
-PARAS STYLES v1.5 - Minecraft 26.2
+PARAS STYLES v1.5.1 - Minecraft 26.2
+
+NEU IN v1.5.1
+- EXTRAS -> HUD -> Hotbar: Hotbar aus Packs waehlen (neue Hotbar-Bilder und altes widgets.png).
+- Anchors: eigene Modelle/Texturnamen der Packs werden jetzt mitgenommen.
 
 NEU IN v1.5
 - Auto-Update: Beim Start sucht die Mod nach einer neuen Version auf GitHub
@@ -72,4 +76,4 @@ UNGETESTET
 
 GITHUB
 Eigenes Repository verwenden (nicht das von Paras Zockhilfe)!
-Artifact heisst: paras-styles-jar  ->  paras-styles-26.2-1.5.0.jar
+Artifact heisst: paras-styles-jar  ->  paras-styles-26.2-1.5.1.jar

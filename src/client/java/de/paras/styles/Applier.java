@@ -98,6 +98,10 @@ public final class Applier {
 			try (PackSource src = PackSource.open(StyleStore.packsDir().resolve(st.pack))) {
 				for (String f : st.files) {
 					if (!src.has(f)) continue;
+					if (f.equals(de.paras.styles.core.Hud.WIDGETS)) { // alte Hotbar -> neue Einzelbilder
+						for (Map.Entry<String, byte[]> h : de.paras.styles.core.Hud.fromWidgets(src.read(f)).entrySet()) write(dir, h.getKey(), h.getValue());
+						continue;
+					}
 					Path out = dir.resolve(f);
 					if (!out.normalize().startsWith(dir)) continue;
 					Files.createDirectories(out.getParent());

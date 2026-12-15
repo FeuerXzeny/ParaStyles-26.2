@@ -163,6 +163,8 @@ public class StylesScreen extends Screen {
 			l.add("glint");
 			l.add("#SOUNDS");
 			for (Cats.SoundCat c : Cats.SOUNDS) l.add(c.id());
+			l.add("#HUD");
+			l.add("hotbar");
 			l.add("#HIMMEL");
 			l.add("sky");
 			if (!q.isEmpty()) l.removeIf(k -> !k.startsWith("#") && !catName(k).toLowerCase(Locale.ROOT).contains(q));
