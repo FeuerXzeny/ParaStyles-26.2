@@ -89,6 +89,7 @@ public final class Applier {
 						sounds.add(ev, entry);
 					}
 				} else {
+					forceVanillaDefs(dir, e.getKey(), st);
 					for (Map.Entry<String, byte[]> f : Builtins.files(st).entrySet()) write(dir, f.getKey(), f.getValue());
 				}
 				n++;
