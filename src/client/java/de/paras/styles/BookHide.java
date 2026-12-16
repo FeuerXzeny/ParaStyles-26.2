@@ -7,7 +7,7 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.InventoryScreen;
 import net.minecraft.world.inventory.RecipeBookType;
 
-/** Einstellung "Notizbuch unsichtbar": blendet den Rezeptbuch-Knopf im eigenen Inventar aus. */
+/** Einstellung "Rezeptbuch unsichtbar": blendet den Rezeptbuch-Knopf im eigenen Inventar aus. */
 public final class BookHide {
 	private BookHide() {}
 

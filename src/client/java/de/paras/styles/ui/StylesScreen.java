@@ -109,7 +109,7 @@ public class StylesScreen extends Screen {
 			.add(ControlList.toggle("Packnamen anzeigen", () -> c.packNames, v -> c.packNames = v))
 			.add(ControlList.toggle("Leuchtender Rahmen bei Auswahl", () -> c.tileGlow, v -> c.tileGlow = v))
 			.add(ControlList.header("Inventar"))
-			.add(ControlList.toggle("Notizbuch unsichtbar", () -> c.hideBook, v -> c.hideBook = v))
+			.add(ControlList.toggle("Rezeptbuch unsichtbar", () -> c.hideBook, v -> c.hideBook = v))
 			.add(ControlList.header("Größe in der Hand"))
 			.add(ControlList.toggle("Größe in der Hand aktiv", () -> c.handEnabled, v -> c.handEnabled = v))
 			.add(ControlList.button("Alle Hand-Größen zurücksetzen", null, () -> { c.hand.clear(); StyleConfig.save(); }, true))

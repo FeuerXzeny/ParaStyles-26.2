@@ -33,7 +33,7 @@ public class StylesClient implements ClientModInitializer {
 		ClientLifecycleEvents.CLIENT_STARTED.register(mc -> Updater.checkAsync(false));
 		ClientLifecycleEvents.CLIENT_STOPPING.register(mc -> Updater.installOnExit());
 
-		// Notizbuch im Inventar ausblenden: direkt beim Öffnen und danach laufend (falls es auf-/zugeklappt wird)
+		// Rezeptbuch im Inventar ausblenden: direkt beim Öffnen und danach laufend (falls es auf-/zugeklappt wird)
 		ScreenEvents.AFTER_INIT.register((mc, screen, w, h) -> BookHide.update(mc, screen));
 
 		ClientTickEvents.END_CLIENT_TICK.register(mc -> {

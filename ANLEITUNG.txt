@@ -1,9 +1,9 @@
-PARA STYLES v1.6.2 - Minecraft 26.2
+PARA STYLES v1.6.3 - Minecraft 26.2
 
-NEU IN v1.6.2
+NEU IN v1.6.3
 - Painter: Text-Werkzeug "T". Text eintippen, mit der Maus an die richtige Stelle ziehen, Groesse -/+,
   Normal/Schatten/Rand, Farbe wie beim Malen. "Einfuegen" oder Enter schreibt ihn ins Bild.
-- Einstellungen -> Inventar -> "Notizbuch unsichtbar": blendet den Rezeptbuch-Knopf im Inventar aus.
+- Einstellungen -> Inventar -> "Rezeptbuch unsichtbar": blendet den Rezeptbuch-Knopf im Inventar aus.
 - Behoben: Absturz im Painter bei "Zuruecksetzen"/"Zurueck", wenn kein Bild geladen ist.
 - Behoben: selbst gemalte Anchors gehen jetzt auch mit Redstone Tweaks.
 
@@ -128,4 +128,4 @@ UNGETESTET
 
 GITHUB
 Eigenes Repository verwenden (nicht das von Paras Zockhilfe)!
-Artifact heisst: paras-styles-jar  ->  paras-styles-26.2-1.6.2.jar
+Artifact heisst: paras-styles-jar  ->  paras-styles-26.2-1.6.3.jar
