@@ -7,7 +7,6 @@ import de.paras.styles.update.Updater;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
-import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
 import net.minecraft.client.gui.screens.TitleScreen;
 import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
 import net.minecraft.client.KeyMapping;
@@ -33,11 +32,9 @@ public class StylesClient implements ClientModInitializer {
 		ClientLifecycleEvents.CLIENT_STARTED.register(mc -> Updater.checkAsync(false));
 		ClientLifecycleEvents.CLIENT_STOPPING.register(mc -> Updater.installOnExit());
 
-		// Rezeptbuch im Inventar ausblenden: direkt beim Öffnen und danach laufend (falls es auf-/zugeklappt wird)
-		ScreenEvents.AFTER_INIT.register((mc, screen, w, h) -> BookHide.update(mc, screen));
+		BookHide.register();
 
 		ClientTickEvents.END_CLIENT_TICK.register(mc -> {
-			BookHide.update(mc, mc.gui.screen());
 			if (Updater.showPrompt && mc.gui.screen() instanceof TitleScreen title) {
 				Updater.showPrompt = false;
 				mc.gui.setScreen(new UpdateScreen(title));

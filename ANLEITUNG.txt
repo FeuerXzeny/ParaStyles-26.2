@@ -1,4 +1,7 @@
-PARA STYLES v1.6.3 - Minecraft 26.2
+PARA STYLES v1.6.4 - Minecraft 26.2
+
+NEU IN v1.6.4
+- "Rezeptbuch unsichtbar": Das Buch ist nur noch unsichtbar, anklicken geht weiterhin.
 
 NEU IN v1.6.3
 - Painter: Text-Werkzeug "T". Text eintippen, mit der Maus an die richtige Stelle ziehen, Groesse -/+,
@@ -128,4 +131,4 @@ UNGETESTET
 
 GITHUB
 Eigenes Repository verwenden (nicht das von Paras Zockhilfe)!
-Artifact heisst: paras-styles-jar  ->  paras-styles-26.2-1.6.3.jar
+Artifact heisst: paras-styles-jar  ->  paras-styles-26.2-1.6.4.jar
