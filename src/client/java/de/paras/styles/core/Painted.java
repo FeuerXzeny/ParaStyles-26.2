@@ -21,7 +21,7 @@ import java.util.stream.Stream;
 public final class Painted {
 	public static final String PREFIX = "Eigene: ";
 	/** Größer als das lässt sich auf der Leinwand nicht sinnvoll malen. */
-	public static final int MAX = 64;
+	public static final int MAX = 512;
 
 	/** Ordner wird beim Start von StyleStore gesetzt. */
 	public static Path dir;
@@ -63,7 +63,7 @@ public final class Painted {
 					PackScanner.Style st = new PackScanner.Style();
 					st.key = key;
 					st.pack = PREFIX + name;
-					st.kind = "ITEM";
+					st.kind = kindFor(key, Files.readString(side, StandardCharsets.UTF_8).trim());
 					st.preview = Files.readString(side, StandardCharsets.UTF_8).trim();
 					st.builtin = true;
 					st.paintedFile = p.toString();
@@ -75,6 +75,19 @@ public final class Painted {
 		} catch (IOException ignored) {
 		}
 		return l;
+	}
+
+	/** Damit die Kachel-Vorschau passt (3D-Crystal, Inventar-Bild, Block ...). */
+	private static String kindFor(String key, String path) {
+		Cats.Cat c = Cats.byId(key);
+		if (c != null) switch (c.kind()) {
+			case CRYSTAL: return path.contains("end_crystal") ? "CRYSTAL" : "ITEM";
+			case GUI: return "GUI";
+			case HUD: return "HUD";
+			case BLOCK: return "BLOCK";
+			default: break;
+		}
+		return path.contains("/textures/block/") ? "BLOCK" : "ITEM";
 	}
 
 	public static BufferedImage image(PackScanner.Style st) {

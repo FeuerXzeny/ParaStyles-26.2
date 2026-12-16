@@ -22,7 +22,40 @@ public final class PreviewTex {
 	private static int counter;
 	private static Constructor<?> ctor;
 	private static boolean ctorSupplier;
-	private static Method register, release;
+	private static Method register, release, upload;
+
+	/** Live-Texturen (Painter): key -> {Identifier, Textur, NativeImage, w, h}. */
+	private static final Map<String, Object[]> LIVE = new HashMap<>();
+
+	/** Textur, die sich ändern darf (z. B. die Malfläche). Bei gleicher Größe wird nur neu hochgeladen. */
+	public static Identifier live(String key, int[] px, int w) {
+		if (failed) return null;
+		try {
+			if (ctor == null) setup();
+			int h = px.length / w;
+			Object[] e = LIVE.get(key);
+			if (e != null && upload != null && (int) e[3] == w && (int) e[4] == h) {
+				NativeImage img = (NativeImage) e[2];
+				for (int y = 0; y < h; y++) for (int x = 0; x < w; x++) img.setPixel(x, y, px[y * w + x]);
+				upload.invoke(e[1]);
+				return (Identifier) e[0];
+			}
+			if (e != null && release != null) {
+				try { release.invoke(Minecraft.getInstance().getTextureManager(), e[0]); } catch (Throwable ignored) {}
+			}
+			NativeImage img = new NativeImage(w, h, false);
+			for (int y = 0; y < h; y++) for (int x = 0; x < w; x++) img.setPixel(x, y, px[y * w + x]);
+			Object tex = ctorSupplier ? ctor.newInstance((Supplier<String>) () -> "parasstyles_live", img) : ctor.newInstance(img);
+			Identifier id = Identifier.fromNamespaceAndPath("parasstyles", "live/" + (counter++));
+			register.invoke(Minecraft.getInstance().getTextureManager(), id, tex);
+			LIVE.put(key, new Object[]{id, tex, img, w, h});
+			return id;
+		} catch (Throwable t) {
+			failed = true;
+			System.err.println("[Para Styles] Live-Textur nicht möglich, zeichne Pixel direkt: " + t);
+			return null;
+		}
+	}
 
 	public static boolean failed() { return failed; }
 
@@ -56,6 +89,7 @@ public final class PreviewTex {
 			if (p.length == 1 && p[0] == NativeImage.class) { ctor = c; ctorSupplier = false; }
 		}
 		if (ctor == null) throw new IllegalStateException("DynamicTexture-Konstruktor fehlt");
+		for (Method m : dyn.getMethods()) if (m.getName().equals("upload") && m.getParameterCount() == 0) upload = m;
 		Object tm = Minecraft.getInstance().getTextureManager();
 		for (Method m : tm.getClass().getMethods()) {
 			Class<?>[] p = m.getParameterTypes();

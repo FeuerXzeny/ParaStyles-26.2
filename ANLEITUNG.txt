@@ -1,11 +1,17 @@
-PARA STYLES v1.6.0 - Minecraft 26.2
+PARA STYLES v1.6.1 - Minecraft 26.2
+
+NEU IN v1.6.1
+- Painter: Inventar, Kisten, Amboss, Crystals und HD-Texturen (bis 512x512) jetzt malbar.
+- Groessere Malflaeche, Zoom mit Mausrad (zur Maus hin) oder -/+ Knoepfen, "⤢" = ganz zeigen, "1:1".
+- Verschieben: Werkzeug ✥, Mittelklick ziehen oder Leertaste halten + ziehen.
+- Eigene Crystals/Inventare zeigen in der Kachel die richtige Vorschau (3D-Crystal, Inventar-Bild).
 
 NEU IN v1.6.0
 - Item Painter (Knopf "✎ Painter" oben): alle Favoriten (★) bemalen. Werkzeuge Stift, Radierer,
   Pipette, Fuellen, Linie, Spiegeln, Pinselgroesse 1-3. Farbfeld, Farbton, Durchsichtigkeit, HEX,
   zuletzt benutzte Farben, Farben aus dem Item. Vorlage: Vanilla oder ein Pack. Rueckgaengig (auch Strg+Z).
   "Als Style speichern" legt ihn als eigene Kachel an (config/paras_styles_painted) und waehlt ihn aus.
-  Bilder groesser als 64x64 (z. B. Inventar) und animierte Texturen gehen nicht.
+  Animierte Texturen: nur das erste Bild.
 
 NEU IN v1.5.9
 - ITEMS -> Abbau-Animation (Risse beim Abbauen) aus Packs waehlen.
@@ -115,4 +121,4 @@ UNGETESTET
 
 GITHUB
 Eigenes Repository verwenden (nicht das von Paras Zockhilfe)!
-Artifact heisst: paras-styles-jar  ->  paras-styles-26.2-1.6.0.jar
+Artifact heisst: paras-styles-jar  ->  paras-styles-26.2-1.6.1.jar

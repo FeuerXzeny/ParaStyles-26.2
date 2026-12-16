@@ -1,5 +1,6 @@
 package de.paras.styles.ui;
 
+import de.paras.styles.PreviewTex;
 import de.paras.styles.StyleConfig;
 import de.paras.styles.StyleStore;
 import de.paras.styles.StylesClient;
@@ -15,6 +16,8 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
+import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
 
 import java.awt.Color;
@@ -48,8 +51,8 @@ public class PainterScreen extends Screen {
 	private String problem; // warum gerade nicht gemalt werden kann
 
 	// Werkzeuge
-	private static final String[] TOOL_ICON = {"✎", "⌫", "◉", "▧", "╱"};
-	private static final String[] TOOL_NAME = {"Stift", "Radierer", "Pipette", "Füllen", "Linie"};
+	private static final String[] TOOL_ICON = {"✎", "⌫", "◉", "▧", "╱", "✥"};
+	private static final String[] TOOL_NAME = {"Stift", "Radierer", "Pipette", "Füllen", "Linie", "Verschieben (auch Mittelklick / Leertaste)"};
 	private int tool, brush = 1;
 	private boolean mirror;
 
@@ -62,7 +65,15 @@ public class PainterScreen extends Screen {
 	private boolean hexUpdating;
 
 	// Maus
-	private int drag; // 0 nichts, 1 malen, 2 SV, 3 Farbton, 4 Alpha, 5 Linie
+	private int drag; // 0 nichts, 1 malen, 2 SV, 3 Farbton, 4 Alpha, 5 Linie, 6 verschieben
+	// Ansicht
+	private float zoom = 1, offX, offY;
+	private double panMX, panMY;
+	private float panOX, panOY;
+	private boolean space;
+	private Identifier texId;
+	private int texHash;
+	private int[] texRef;
 	private int lastX = -1, lastY = -1, lineX, lineY, lineEX, lineEY;
 	private String toast = "";
 	private long toastUntil;
@@ -78,24 +89,43 @@ public class PainterScreen extends Screen {
 	public void onClose() { this.minecraft.gui.setScreen(parent); }
 
 	// ------------------------------------------------------------ Layout
-	private int px0() { return 10; }
-	private int py0() { return 10; }
-	private int pw() { return this.width - 20; }
-	private int ph() { return this.height - 20; }
-	private static final int HEAD = 26, FOOT = 28, LEFT = 118, TOOLS = 26, RIGHT = 132;
+	private int px0() { return 4; }
+	private int py0() { return 4; }
+	private int pw() { return this.width - 8; }
+	private int ph() { return this.height - 8; }
+	private static final int HEAD = 26, FOOT = 28, LEFT = 108, TOOLS = 26, RIGHT = 132;
 	private int leftX() { return px0() + 8; }
 	private int toolX() { return leftX() + LEFT + 6; }
 	private int rightX() { return px0() + pw() - 8 - RIGHT; }
-	private int areaX() { return toolX() + TOOLS + 8; }
-	private int areaY() { return py0() + HEAD + 8; }
-	private int areaW() { return rightX() - 8 - areaX(); }
-	private int areaH() { return ph() - HEAD - FOOT - 26; }
-	private int cell() {
-		if (px == null) return 1;
-		return Math.max(1, Math.min(areaW() / iw, areaH() / ih));
+	private int areaX() { return toolX() + TOOLS + 6; }
+	private int areaY() { return py0() + HEAD + 6; }
+	private int areaW() { return rightX() - 6 - areaX(); }
+	private int areaH() { return ph() - HEAD - FOOT - 22; }
+	private float canX() { return areaX() + offX; }
+	private float canY() { return areaY() + offY; }
+	private float fitZoom() {
+		float z = Math.min(areaW() / (float) iw, areaH() / (float) ih) * 0.96f;
+		return z >= 1 ? (float) Math.floor(z) : z;
 	}
-	private int canX() { return areaX() + (areaW() - iw * cell()) / 2; }
-	private int canY() { return areaY() + (areaH() - ih * cell()) / 2; }
+	private void fitView() {
+		if (px == null) return;
+		zoom = fitZoom();
+		offX = (areaW() - iw * zoom) / 2f;
+		offY = (areaH() - ih * zoom) / 2f;
+	}
+	private void zoomAt(double mx, double my, float nz) {
+		float min = Math.min(fitZoom(), 1f) * 0.5f;
+		nz = Math.max(min, Math.min(64f, nz));
+		if (nz >= 1) nz = Math.round(nz);
+		float ax = (float) (mx - areaX()), ay = (float) (my - areaY());
+		offX = ax - (ax - offX) * nz / zoom;
+		offY = ay - (ay - offY) * nz / zoom;
+		zoom = nz;
+	}
+	private static float nextZoom(float z, boolean in) {
+		if (in) return z < 1 ? z * 1.5f : Math.max(z + 1, Math.round(z * 1.35f));
+		return z <= 1 ? z / 1.5f : Math.min(z - 1, Math.round(z / 1.35f));
+	}
 	private static final int SV = 80;
 	private int svX() { return rightX(); }
 	private int svY() { return py0() + HEAD + 20; }
@@ -108,7 +138,8 @@ public class PainterScreen extends Screen {
 		hex.setMaxLength(9);
 		hex.setResponder(this::hexTyped);
 		this.addRenderableWidget(hex);
-		if (!items.isEmpty()) selectItem(Math.min(itemIdx, items.size() - 1));
+		if (px != null) fitView();
+		else if (!items.isEmpty()) selectItem(Math.min(itemIdx, items.size() - 1));
 		syncHex();
 	}
 
@@ -153,6 +184,7 @@ public class PainterScreen extends Screen {
 		for (int y = 0; y < h; y++) for (int x = 0; x < w; x++) px[y * w + x] = img.getRGB(x, y);
 		orig = px.clone();
 		undo.clear(); redo.clear();
+		fitView();
 		// Farben aus dem Bild (bis 10, nach Farbton sortiert)
 		Set<Integer> cols = new LinkedHashSet<>();
 		for (int c : px) if ((c >>> 24) > 0) cols.add(c | 0xFF000000);
@@ -204,7 +236,7 @@ public class PainterScreen extends Screen {
 	// ------------------------------------------------------------ Malen
 	private void pushUndo() {
 		undo.push(px.clone());
-		while (undo.size() > 60) undo.removeLast();
+		while (undo.size() > Math.max(15, Math.min(60, 4_000_000 / (iw * ih)))) undo.removeLast();
 		redo.clear();
 	}
 
@@ -242,10 +274,24 @@ public class PainterScreen extends Screen {
 		}
 	}
 
-	private int cellAtX(double mx) { return (int) Math.floor((mx - canX()) / cell()); }
-	private int cellAtY(double my) { return (int) Math.floor((my - canY()) / cell()); }
+	private int cellAtX(double mx) { return (int) Math.floor((mx - canX()) / zoom); }
+	private int cellAtY(double my) { return (int) Math.floor((my - canY()) / zoom); }
+	private boolean inArea(double mx, double my) { return Ui.inside(mx, my, areaX(), areaY(), areaW(), areaH()); }
 	private boolean onCanvas(double mx, double my) {
-		return px != null && mx >= canX() && my >= canY() && mx < canX() + iw * cell() && my < canY() + ih * cell();
+		if (px == null || !inArea(mx, my)) return false;
+		int x = cellAtX(mx), y = cellAtY(my);
+		return x >= 0 && y >= 0 && x < iw && y < ih;
+	}
+
+	/** Malfläche als Textur (schnell, auch bei 256x256). */
+	private Identifier tex() {
+		if (px == null) return null;
+		int hsh = java.util.Arrays.hashCode(px);
+		if (texId == null || texRef != px || hsh != texHash) {
+			texId = PreviewTex.live("painter", px, iw);
+			texRef = px; texHash = hsh;
+		}
+		return texId;
 	}
 
 	private void save() {
@@ -362,41 +408,72 @@ public class PainterScreen extends Screen {
 	}
 
 	private void canvas(GuiGraphicsExtractor g, int mx, int my) {
+		int ax = areaX(), ay = areaY(), aw = areaW(), ah = areaH();
+		g.fill(ax, ay, ax + aw, ay + ah, 0xFF080B12);
 		if (px == null) {
-			Ui.center(g, font, problem != null ? problem : "Wähle links ein Item", areaX() + areaW() / 2, areaY() + areaH() / 2, Theme.MUTED);
+			Ui.center(g, font, problem != null ? problem : "Wähle links ein Item", ax + aw / 2, ay + ah / 2, Theme.MUTED);
 			return;
 		}
-		int c = cell(), cx = canX(), cy = canY();
-		g.fill(cx - 2, cy - 2, cx + iw * c + 2, cy + ih * c + 2, Theme.accent());
-		for (int y = 0; y < ih; y++) for (int x = 0; x < iw; x++) {
-			int sx = cx + x * c, sy = cy + y * c;
-			g.fill(sx, sy, sx + c, sy + c, ((x + y) & 1) == 0 ? 0xFF343A48 : 0xFF282D3A);
-			int p = px[y * iw + x];
-			if ((p >>> 24) > 0) g.fill(sx, sy, sx + c, sy + c, p);
+		float z = zoom, cx = canX(), cy = canY();
+		int x1 = Math.max(ax, (int) Math.floor(cx)), y1 = Math.max(ay, (int) Math.floor(cy));
+		int x2 = Math.min(ax + aw, (int) Math.ceil(cx + iw * z)), y2 = Math.min(ay + ah, (int) Math.ceil(cy + ih * z));
+		g.enableScissor(ax, ay, ax + aw, ay + ah);
+		// Rahmen + Karomuster (durchsichtig)
+		g.fill((int) cx - 2, (int) cy - 2, (int) Math.ceil(cx + iw * z) + 2, (int) Math.ceil(cy + ih * z) + 2, Theme.accent());
+		for (int yy = y1; yy < y2; yy += 8) for (int xx = x1; xx < x2; xx += 8)
+			g.fill(xx, yy, Math.min(xx + 8, x2), Math.min(yy + 8, y2), (((xx - x1) / 8 + (yy - y1) / 8) & 1) == 0 ? 0xFF343A48 : 0xFF282D3A);
+		Identifier id = tex();
+		int vx0 = Math.max(0, (int) Math.floor((ax - cx) / z)), vy0 = Math.max(0, (int) Math.floor((ay - cy) / z));
+		int vx1 = Math.min(iw, (int) Math.ceil((ax + aw - cx) / z)), vy1 = Math.min(ih, (int) Math.ceil((ay + ah - cy) / z));
+		if (id != null) {
+			g.pose().pushMatrix();
+			g.pose().translate(cx, cy);
+			g.pose().scale(z, z);
+			g.blit(RenderPipelines.GUI_TEXTURED, id, 0, 0, 0, 0, iw, ih, iw, ih);
+			g.pose().popMatrix();
+		} else if ((long) (vx1 - vx0) * (vy1 - vy0) <= 20000) {
+			for (int y = vy0; y < vy1; y++) for (int x = vx0; x < vx1; x++) {
+				int p = px[y * iw + x];
+				if ((p >>> 24) > 0) g.fill((int) (cx + x * z), (int) (cy + y * z), (int) (cx + (x + 1) * z), (int) (cy + (y + 1) * z), p);
+			}
 		}
-		if (c >= 6) {
-			for (int k = 1; k < iw; k++) g.fill(cx + k * c, cy, cx + k * c + 1, cy + ih * c, 0x16FFFFFF);
-			for (int k = 1; k < ih; k++) g.fill(cx, cy + k * c, cx + iw * c, cy + k * c + 1, 0x16FFFFFF);
+		if (z >= 6) {
+			for (int k = Math.max(1, vx0); k < vx1; k++) { int lx = (int) (cx + k * z); g.fill(lx, y1, lx + 1, y2, 0x18FFFFFF); }
+			for (int k = Math.max(1, vy0); k < vy1; k++) { int ly = (int) (cy + k * z); g.fill(x1, ly, x2, ly + 1, 0x18FFFFFF); }
 		}
 		if (drag == 5) { // Linien-Vorschau
 			int dx = Math.abs(lineEX - lineX), dy = -Math.abs(lineEY - lineY), sx = lineX < lineEX ? 1 : -1, sy = lineY < lineEY ? 1 : -1, err = dx + dy, x0 = lineX, y0 = lineY;
 			while (true) {
-				g.fill(cx + x0 * c, cy + y0 * c, cx + x0 * c + c * brush, cy + y0 * c + c * brush, (color() & 0xFFFFFF) | 0xB0000000);
+				g.fill((int) (cx + x0 * z), (int) (cy + y0 * z), (int) Math.ceil(cx + (x0 + brush) * z), (int) Math.ceil(cy + (y0 + brush) * z), (color() & 0xFFFFFF) | 0xB0000000);
 				if (x0 == lineEX && y0 == lineEY) break;
 				int e2 = 2 * err;
 				if (e2 >= dy) { err += dy; x0 += sx; }
 				if (e2 <= dx) { err += dx; y0 += sy; }
 			}
 		}
-		if (onCanvas(mx, my)) {
+		boolean panMode = tool == 5 || space || drag == 6;
+		if (onCanvas(mx, my) && !panMode) {
 			int hx = cellAtX(mx), hy = cellAtY(my);
-			int sx = cx + hx * c, sy = cy + hy * c, s = c * (tool <= 1 || tool == 4 ? brush : 1);
-			g.fill(sx - 1, sy - 1, sx + s + 1, sy, 0xFFFFFFFF); g.fill(sx - 1, sy + s, sx + s + 1, sy + s + 1, 0xFFFFFFFF);
-			g.fill(sx - 1, sy, sx, sy + s, 0xFFFFFFFF); g.fill(sx + s, sy, sx + s + 1, sy + s, 0xFFFFFFFF);
-			Ui.text(g, font, "Pixel " + (hx + 1) + ", " + (hy + 1), areaX(), areaY() + areaH() + 4, Theme.MUTED);
-		} else {
-			Ui.text(g, font, "Links = malen · Rechts = Pipette", areaX(), areaY() + areaH() + 4, 0xFF64748B);
+			int b = tool <= 1 || tool == 4 ? brush : 1;
+			int sx = (int) (cx + hx * z), sy = (int) (cy + hy * z), ex = (int) Math.ceil(cx + (hx + b) * z), ey = (int) Math.ceil(cy + (hy + b) * z);
+			g.fill(sx - 1, sy - 1, ex + 1, sy, 0xFFFFFFFF); g.fill(sx - 1, ey, ex + 1, ey + 1, 0xFFFFFFFF);
+			g.fill(sx - 1, sy, sx, ey, 0xFFFFFFFF); g.fill(ex, sy, ex + 1, ey, 0xFFFFFFFF);
 		}
+		g.disableScissor();
+		// Info + Zoom-Knöpfe unter der Fläche
+		int iy = ay + ah + 5;
+		if (onCanvas(mx, my)) Ui.text(g, font, "Pixel " + (cellAtX(mx) + 1) + ", " + (cellAtY(my) + 1) + "  (" + iw + "×" + ih + ")", ax, iy, Theme.MUTED);
+		else Ui.text(g, font, "Mausrad = Zoom · Mittelklick/Leertaste = verschieben", ax, iy, 0xFF64748B);
+		int bx = ax + aw - 3 * 20 - 40;
+		Ui.right(g, font, (z >= 1 ? Math.round(z * 100) : Math.round(z * 100)) + "%", bx - 4, iy, Theme.TEXT);
+		String[] zb = {"−", "+", "⤢"};
+		for (int i = 0; i < 3; i++) {
+			int zx = bx + i * 20;
+			boolean hov = Ui.inside(mx, my, zx, iy - 4, 18, 15);
+			Ui.framed(g, zx, iy - 4, 18, 15, hov ? Theme.accentA(70) : 0xFF121826, 0x50FFFFFF);
+			Ui.center(g, font, zb[i], zx + 9, iy, Theme.TEXT);
+		}
+		Ui.text(g, font, "1:1", bx + 62, iy, Ui.inside(mx, my, bx + 60, iy - 4, 22, 15) ? Theme.accent() : Theme.MUTED);
 	}
 
 	private void colors(GuiGraphicsExtractor g, int mx, int my) {
@@ -459,18 +536,21 @@ public class PainterScreen extends Screen {
 			Ui.framed(g, bx, y, bw, 20, hov ? 0xFF1A2233 : 0xFF121826, 0x50FFFFFF);
 			Ui.center(g, font, FOOT_BTN[i], bx + bw / 2, y + 6, Theme.TEXT);
 		}
-		// kleine Vorschau in echter Größe
-		if (px != null) {
+		// kleine Vorschau
+		Identifier id = tex();
+		if (px != null && id != null) {
 			int vx = x + 3 * (bw + 4) + 8;
 			Ui.text(g, font, "Vorschau", vx, y + 6, Theme.MUTED);
 			vx += font.width("Vorschau") + 6;
-			for (int s : new int[]{1, 2}) {
-				int scale = s * Math.max(1, 16 / Math.max(iw, ih));
-				for (int yy = 0; yy < ih; yy++) for (int xx = 0; xx < iw; xx++) {
-					int p = px[yy * iw + xx];
-					if ((p >>> 24) > 0) g.fill(vx + xx * scale, y + yy * scale - (ih * scale - 20) / 2, vx + xx * scale + scale, y + yy * scale + scale - (ih * scale - 20) / 2, p);
-				}
-				vx += iw * scale + 8;
+			float base = Math.min(20f / ih, 90f / iw);
+			for (float f : new float[]{Math.min(1f, base), base}) {
+				if (f == base && f <= 1f && vx > x + 3 * (bw + 4) + 80) break;
+				g.pose().pushMatrix();
+				g.pose().translate(vx, y + 10 - ih * f / 2);
+				g.pose().scale(f, f);
+				g.blit(RenderPipelines.GUI_TEXTURED, id, 0, 0, 0, 0, iw, ih, iw, ih);
+				g.pose().popMatrix();
+				vx += (int) Math.ceil(iw * f) + 8;
 			}
 		}
 		int sw = 130, sx = px0() + pw() - 8 - sw;
@@ -521,6 +601,19 @@ public class PainterScreen extends Screen {
 		if (Ui.inside(mx, my, fx + 70, fy, 66, 20)) { if (!redo.isEmpty()) { undo.push(px.clone()); px = redo.pop(); } return true; }
 		if (Ui.inside(mx, my, fx + 140, fy, 66, 20)) { if (orig != null) { pushUndo(); px = orig.clone(); } return true; }
 		if (Ui.inside(mx, my, px0() + pw() - 138, fy, 130, 20)) { save(); return true; }
+		// Zoom-Knöpfe
+		int iy = areaY() + areaH() + 5, zbx = areaX() + areaW() - 100;
+		if (px != null) {
+			if (Ui.inside(mx, my, zbx, iy - 4, 18, 15)) { zoomAt(areaX() + areaW() / 2.0, areaY() + areaH() / 2.0, nextZoom(zoom, false)); return true; }
+			if (Ui.inside(mx, my, zbx + 20, iy - 4, 18, 15)) { zoomAt(areaX() + areaW() / 2.0, areaY() + areaH() / 2.0, nextZoom(zoom, true)); return true; }
+			if (Ui.inside(mx, my, zbx + 40, iy - 4, 18, 15)) { fitView(); return true; }
+			if (Ui.inside(mx, my, zbx + 60, iy - 4, 22, 15)) { zoomAt(areaX() + areaW() / 2.0, areaY() + areaH() / 2.0, 1f); return true; }
+		}
+		// Verschieben
+		if (px != null && inArea(mx, my) && (e.button() == 2 || tool == 5 || space)) {
+			drag = 6; panMX = mx; panMY = my; panOX = offX; panOY = offY;
+			return true;
+		}
 		// Leinwand
 		if (onCanvas(mx, my)) {
 			int cx = cellAtX(mx), cy = cellAtY(my);
@@ -567,6 +660,7 @@ public class PainterScreen extends Screen {
 			case 2 -> { pickSV(mx, my); return true; }
 			case 3 -> { pickHue(my); return true; }
 			case 4 -> { pickAlpha(my); return true; }
+			case 6 -> { offX = panOX + (float) (mx - panMX); offY = panOY + (float) (my - panMY); return true; }
 			case 5 -> { lineEX = Math.max(0, Math.min(iw - 1, cellAtX(mx))); lineEY = Math.max(0, Math.min(ih - 1, cellAtY(my))); return true; }
 			default -> { return super.mouseDragged(e, dx, dy); }
 		}
@@ -580,8 +674,21 @@ public class PainterScreen extends Screen {
 	}
 
 	@Override
+	public boolean mouseScrolled(double mx, double my, double sx, double sy) {
+		if (px != null && inArea(mx, my) && sy != 0) { zoomAt(mx, my, nextZoom(zoom, sy > 0)); return true; }
+		return super.mouseScrolled(mx, my, sx, sy);
+	}
+
+	@Override
+	public boolean keyReleased(KeyEvent event) {
+		if (event.key() == org.lwjgl.glfw.GLFW.GLFW_KEY_SPACE) space = false;
+		return super.keyReleased(event);
+	}
+
+	@Override
 	public boolean keyPressed(KeyEvent event) {
 		boolean typing = hex != null && hex.isFocused();
+		if (!typing && event.key() == org.lwjgl.glfw.GLFW.GLFW_KEY_SPACE) { space = true; return true; }
 		if (!typing && (event.modifiers() & org.lwjgl.glfw.GLFW.GLFW_MOD_CONTROL) != 0 && event.key() == org.lwjgl.glfw.GLFW.GLFW_KEY_Z) {
 			if (!undo.isEmpty()) { redo.push(px.clone()); px = undo.pop(); }
 			return true;
