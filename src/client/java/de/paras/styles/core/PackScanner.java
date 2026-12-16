@@ -42,6 +42,8 @@ public final class PackScanner {
 		/** Nur bei Sounds: Minecraft-Sound-Event und Tonhöhe. */
 		public String sound;
 		public float pitch = 1f;
+		/** Nur bei selbst gemalten Items (Item Painter): Datei auf der Festplatte. Wird nicht im Scan-Cache gespeichert. */
+		public transient String paintedFile;
 
 		public String id() { return pack + "|" + Long.toHexString(hash); }
 	}

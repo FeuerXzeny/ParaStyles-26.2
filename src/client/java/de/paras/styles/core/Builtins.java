@@ -97,6 +97,7 @@ public final class Builtins {
 		} else if (key.equals("sky")) {
 			for (Sky k : SKIES) l.add(style(key, k.name(), "SKY", MC + "environment/celestial/sun.png"));
 		}
+		l.addAll(Painted.forKey(key)); // selbst gemalte Items
 		return l;
 	}
 
@@ -115,6 +116,7 @@ public final class Builtins {
 
 	/** Vorschaubild eines eigenen Styles (bei Skies: das Sonnenbild; Rest über images()). */
 	public static BufferedImage image(PackScanner.Style st) {
+		if (st.paintedFile != null) return Painted.image(st);
 		if (st.key.equals("glint")) return glint(nameOf(st), 64);
 		Map<String, BufferedImage> m = images(st);
 		return m.isEmpty() ? null : m.values().iterator().next();
@@ -123,6 +125,11 @@ public final class Builtins {
 	/** Alle Bilder eines eigenen Skies (Pfad -> Bild) - für Vorschau und Anwenden. */
 	public static Map<String, BufferedImage> images(PackScanner.Style st) {
 		Map<String, BufferedImage> m = new LinkedHashMap<>();
+		if (st.paintedFile != null) {
+			BufferedImage img = Painted.image(st);
+			if (img != null) m.put(st.preview, img);
+			return m;
+		}
 		if (!st.key.equals("sky")) return m;
 		Sky k = sky(nameOf(st));
 		BufferedImage sun = sun(k.sun());

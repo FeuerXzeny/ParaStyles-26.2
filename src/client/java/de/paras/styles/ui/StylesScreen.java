@@ -120,7 +120,7 @@ public class StylesScreen extends Screen {
 			.add(ControlList.info("Erzeugtes Pack: ParasStyles (wird bei Anwenden neu gebaut)"));
 	}
 
-	private static ItemStack icon(String id) {
+	static ItemStack icon(String id) {
 		if (items == null) {
 			items = new HashMap<>();
 			for (Item it : BuiltInRegistries.ITEM) items.put(BuiltInRegistries.ITEM.getKey(it).toString(), it);
@@ -137,12 +137,12 @@ public class StylesScreen extends Screen {
 		return st;
 	}
 
-	private String catName(String key) {
+	static String catName(String key) {
 		if (key.startsWith("#")) return key.substring(1);
 		return Cats.name(key);
 	}
 
-	private static ItemStack keyIcon(String key) {
+	static ItemStack keyIcon(String key) {
 		return key.startsWith("x:") ? extraIcon(key) : icon(Cats.icon(key));
 	}
 
@@ -262,7 +262,7 @@ public class StylesScreen extends Screen {
 		// Suche oben in der Mitte
 		// Suche zwischen Logo und Knöpfen (schmal, damit "Packs" daneben Platz hat)
 		int left = x + 28 + (int) (font.width("Para") * 1.4f) + 4 + font.width("Styles") + 10;
-		int right = x + w - 98 - 76 - 66 - 8;
+		int right = x + w - 98 - 76 - 66 - 70 - 8;
 		int sw = Math.max(60, Math.min(150, right - left));
 		int sx0 = Math.max(left, Math.min(x + w / 2 - sw / 2, right - sw));
 		search.setX(sx0); search.setY(y + 6); search.setWidth(sw);
@@ -284,6 +284,10 @@ public class StylesScreen extends Screen {
 		boolean kOn = packs && !settings && !presets;
 		Ui.framed(g, kbx, y + 5, kbw, 18, kOn ? Theme.accentA(120) : (khov ? Theme.accentA(70) : 0xFF0B0F1A), Theme.accentA(180));
 		Ui.center(g, font, kOn ? "< Zurück" : "Packs", kbx + kbw / 2, y + 10, Theme.TEXT);
+		int abw = 64, abx = kbx - abw - 6;
+		boolean ahov = Ui.inside(mx, my, abx, y + 5, abw, 18);
+		Ui.framed(g, abx, y + 5, abw, 18, ahov ? Theme.accentA(70) : 0xFF0B0F1A, Theme.accentA(180));
+		Ui.center(g, font, "✎ Painter", abx + abw / 2, y + 10, Theme.TEXT);
 		g.fill(x + 4, y + HEAD_H, x + w - 4, y + HEAD_H + 1, Theme.accentA(70));
 	}
 
@@ -909,6 +913,7 @@ public class StylesScreen extends Screen {
 		// Einstellungen
 		if (Ui.inside(mx, my, x + w - 98, y + 5, 92, 18)) { settings = !settings; if (settings) { presets = false; packs = false; } return true; }
 		if (Ui.inside(mx, my, x + w - 98 - 76, y + 5, 70, 18)) { presets = !presets || settings; settings = false; packs = false; confirmDelete = -1; return true; }
+		if (Ui.inside(mx, my, x + w - 98 - 76 - 66 - 70, y + 5, 64, 18)) { this.minecraft.gui.setScreen(new PainterScreen(this)); return true; }
 		if (Ui.inside(mx, my, x + w - 98 - 76 - 66, y + 5, 60, 18)) { packs = !packs || settings || presets; settings = false; presets = false; packScroll = 0; return true; }
 		// Fußleiste
 		int b = footerButton(mx, my);

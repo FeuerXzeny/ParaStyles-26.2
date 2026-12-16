@@ -77,7 +77,12 @@ public final class StyleStore {
 		PreviewTex.clear();
 	}
 
+	static { de.paras.styles.core.Painted.dir = FabricLoader.getInstance().getConfigDir().resolve("paras_styles_painted"); }
+
 	private static final Map<String, List<PackScanner.Style>> BUILTIN = new ConcurrentHashMap<>();
+
+	/** Nach dem Speichern im Item Painter: eigene Styles dieses Reiters neu einlesen. */
+	public static void refreshOwn(String key) { BUILTIN.remove(key); }
 
 	/** Styles eines Reiters: erst die aus deinen Packs, dann die eigenen von Para Styles. */
 	public static synchronized List<PackScanner.Style> forKey(String key) {

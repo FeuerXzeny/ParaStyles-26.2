@@ -1,4 +1,11 @@
-PARA STYLES v1.5.9 - Minecraft 26.2
+PARA STYLES v1.6.0 - Minecraft 26.2
+
+NEU IN v1.6.0
+- Item Painter (Knopf "✎ Painter" oben): alle Favoriten (★) bemalen. Werkzeuge Stift, Radierer,
+  Pipette, Fuellen, Linie, Spiegeln, Pinselgroesse 1-3. Farbfeld, Farbton, Durchsichtigkeit, HEX,
+  zuletzt benutzte Farben, Farben aus dem Item. Vorlage: Vanilla oder ein Pack. Rueckgaengig (auch Strg+Z).
+  "Als Style speichern" legt ihn als eigene Kachel an (config/paras_styles_painted) und waehlt ihn aus.
+  Bilder groesser als 64x64 (z. B. Inventar) und animierte Texturen gehen nicht.
 
 NEU IN v1.5.9
 - ITEMS -> Abbau-Animation (Risse beim Abbauen) aus Packs waehlen.
@@ -108,4 +115,4 @@ UNGETESTET
 
 GITHUB
 Eigenes Repository verwenden (nicht das von Paras Zockhilfe)!
-Artifact heisst: paras-styles-jar  ->  paras-styles-26.2-1.5.9.jar
+Artifact heisst: paras-styles-jar  ->  paras-styles-26.2-1.6.0.jar
