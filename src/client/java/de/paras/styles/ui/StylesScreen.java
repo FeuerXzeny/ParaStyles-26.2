@@ -35,7 +35,7 @@ public class StylesScreen extends Screen {
 
 	private EditBox search;
 	private String query = "";
-	private int tab;            // 0 ITEMS, 1 EXTRAS
+	private int tab;            // 0 ITEMS, 1 EXTRAS, 2 FAVORITEN
 	private boolean settings;   // Einstellungen offen?
 	private String cat;         // aktueller Reiter (Cat-ID oder "x:...")
 	private double sideScroll, gridScroll;
@@ -162,6 +162,9 @@ public class StylesScreen extends Screen {
 			for (String k : StyleStore.extraKeys())
 				if (q.isEmpty() || catName(k).toLowerCase(Locale.ROOT).contains(q) || k.contains(q)) blocks.add(k);
 			if (!blocks.isEmpty()) { l.add("#BLÖCKE & ITEMS AUS DEINEN PACKS"); l.addAll(blocks); }
+		} else if (tab == 2) {
+			for (String k : StyleConfig.get().favorites)
+				if (q.isEmpty() || catName(k).toLowerCase(Locale.ROOT).contains(q)) l.add(k);
 		} else {
 			l.add("#RÜSTUNG");
 			l.add("glint");
@@ -286,14 +289,18 @@ public class StylesScreen extends Screen {
 
 	private void sidebar(GuiGraphicsExtractor g, int mx, int my) {
 		int x = px() + 6, y = py() + HEAD_H + 6, w = SIDE_W - 6;
-		// ITEMS / EXTRAS
-		String[] tabs = {"ITEMS", "EXTRAS"};
-		int tw = w / 2 - 2;
-		for (int i = 0; i < 2; i++) {
-			int tx = x + i * (tw + 4);
+		// ITEMS / EXTRAS / FAVORITEN (etwas kleiner, damit drei nebeneinander passen)
+		String[] tabs = {"ITEMS", "EXTRAS", "★ FAV"};
+		int tw = (w - 6) / 3;
+		for (int i = 0; i < 3; i++) {
+			int tx = x + i * (tw + 3);
 			boolean sel = tab == i, hov = Ui.inside(mx, my, tx, y, tw, 16);
 			Ui.framed(g, tx, y, tw, 16, sel ? Theme.accentA(90) : (hov ? 0x30FFFFFF : 0xFF0B0F1A), sel ? Theme.accent() : 0x40FFFFFF);
-			Ui.center(g, font, tabs[i], tx + tw / 2, y + 4, sel ? Theme.TEXT : Theme.MUTED);
+			g.pose().pushMatrix();
+			g.pose().translate(tx + tw / 2f, y + 5f);
+			g.pose().scale(0.8f);
+			Ui.center(g, font, tabs[i], 0, 0, i == 2 && !sel ? 0xFFFACC15 : (sel ? Theme.TEXT : Theme.MUTED));
+			g.pose().popMatrix();
 		}
 		int ly = y + 22, lh = ph() - HEAD_H - FOOT_H - 34;
 		List<String> list = sideEntries();
@@ -319,14 +326,22 @@ public class StylesScreen extends Screen {
 			String name = catName(k);
 			int n = StyleStore.forKey(k).size();
 			String cnt = String.valueOf(n);
-			int maxW = w - 26 - font.width(cnt) - 6;
+			boolean fav = StyleConfig.get().favorites.contains(k);
+			int maxW = w - 26 - font.width(cnt) - 18;
 			while (font.width(name) > maxW && name.length() > 2) name = name.substring(0, name.length() - 2) + ".";
 			Ui.text(g, font, name, x + 24, ry + 6, sel ? Theme.TEXT : 0xFFCBD5E1);
-			Ui.right(g, font, cnt, x + w - 4, ry + 6, n == 0 ? 0xFF475569 : Theme.MUTED);
+			Ui.right(g, font, cnt, x + w - 16, ry + 6, n == 0 ? 0xFF475569 : Theme.MUTED);
+			// Stern: Favorit an/aus (leer nur beim Drüberfahren sichtbar)
+			boolean starHov = hov && mx >= x + w - 14;
+			if (fav || hov) Ui.center(g, font, fav ? "★" : "☆", x + w - 8, ry + 6, fav ? 0xFFFACC15 : (starHov ? 0xFFFDE68A : 0xFF64748B));
 			if (StyleConfig.get().chosen.containsKey(k)) g.fill(x + w - 2, ry + 3, x + w, ry + rowH - 4, Theme.GREEN);
 		}
 		g.disableScissor();
-		if (list.isEmpty()) Ui.center(g, font, "Nichts gefunden", x + w / 2, ly + 10, Theme.MUTED);
+		if (list.isEmpty() && tab == 2) {
+			Ui.center(g, font, "Noch keine Favoriten", x + w / 2, ly + 10, Theme.MUTED);
+			Ui.center(g, font, "Fahr über eine Kategorie", x + w / 2, ly + 24, 0xFF64748B);
+			Ui.center(g, font, "und klick auf ☆", x + w / 2, ly + 35, 0xFF64748B);
+		} else if (list.isEmpty()) Ui.center(g, font, "Nichts gefunden", x + w / 2, ly + 10, Theme.MUTED);
 		g.fill(px() + SIDE_W + 2, py() + HEAD_H + 4, px() + SIDE_W + 3, py() + ph() - FOOT_H - 2, 0x30FFFFFF);
 	}
 
@@ -914,12 +929,13 @@ public class StylesScreen extends Screen {
 		}
 		if (super.mouseClicked(e, dbl)) return true;
 		// ITEMS / EXTRAS
-		int sx = x + 6, sy = y + HEAD_H + 6, tw = (SIDE_W - 6) / 2 - 2;
-		for (int i = 0; i < 2; i++) {
-			if (Ui.inside(mx, my, sx + i * (tw + 4), sy, tw, 16)) {
+		int sx = x + 6, sy = y + HEAD_H + 6, tw = (SIDE_W - 6 - 6) / 3;
+		for (int i = 0; i < 3; i++) {
+			if (Ui.inside(mx, my, sx + i * (tw + 3), sy, tw, 16)) {
 				tab = i; sideScroll = 0; gridScroll = 0;
 				List<String> l = sideEntries();
-				cat = i == 0 ? "crystals" : "glint";
+				List<String> favs = StyleConfig.get().favorites;
+				cat = i == 0 ? "crystals" : i == 1 ? "glint" : (favs.isEmpty() ? cat : favs.get(0));
 				remember();
 				return true;
 			}
@@ -929,7 +945,16 @@ public class StylesScreen extends Screen {
 		if (Ui.inside(mx, my, sx, ly, SIDE_W - 6, lh)) {
 			int i = (int) ((my - ly + sideScroll) / 20);
 			List<String> l = sideEntries();
-			if (i >= 0 && i < l.size() && !l.get(i).startsWith("#")) { cat = l.get(i); gridScroll = 0; remember(); }
+			if (i >= 0 && i < l.size() && !l.get(i).startsWith("#")) {
+				String k = l.get(i);
+				if (mx >= sx + SIDE_W - 6 - 14) { // Stern geklickt
+					List<String> favs = StyleConfig.get().favorites;
+					if (!favs.remove(k)) favs.add(k);
+					StyleConfig.save();
+					return true;
+				}
+				cat = k; gridScroll = 0; remember();
+			}
 			return true;
 		}
 		// Hand-Regler

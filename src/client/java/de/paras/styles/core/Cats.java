@@ -7,7 +7,7 @@ import java.util.List;
 public final class Cats {
 	private Cats() {}
 
-	public enum Kind { CRYSTAL, ANCHOR, BLOCK, ITEM, GLINT, SKY, SOUND, HUD, GUI }
+	public enum Kind { CRYSTAL, ANCHOR, BLOCK, ITEM, GLINT, SKY, SOUND, HUD, GUI, DESTROY }
 
 	/**
 	 * @param files  Texturen relativ zu assets/minecraft/ (die erste vorhandene wird für die Vorschau genutzt)
@@ -60,7 +60,10 @@ public final class Cats {
 					List.of(T + "item/mace.png"), List.of("mace"), List.of("minecraft:mace")),
 			new Cat("fire", "Feuer", "minecraft:flint_and_steel", Kind.ITEM,
 					List.of(T + "block/fire_0.png", T + "block/fire_1.png", T + "block/soul_fire_0.png", T + "block/soul_fire_1.png"),
-					FIRE_MODELS, List.of())
+					FIRE_MODELS, List.of()),
+			new Cat("destroy", "Abbau-Animation", "minecraft:iron_pickaxe", Kind.DESTROY,
+					java.util.stream.IntStream.range(0, 10).mapToObj(i -> T + "block/destroy_stage_" + i + ".png").toList(),
+					List.of(), List.of())
 	);
 
 	private static final String E = T + "environment/";

@@ -61,6 +61,8 @@ public class StyleConfig {
 
 	public String lastCat = "crystals";
 	public int lastTab = 0;
+	/** Favoriten-Reiter (Kategorie-IDs, in der Reihenfolge, wie sie markiert wurden). */
+	public List<String> favorites = new ArrayList<>();
 
 	public static StyleConfig get() {
 		if (instance == null) load();

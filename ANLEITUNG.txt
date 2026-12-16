@@ -1,4 +1,9 @@
-PARA STYLES v1.5.8 - Minecraft 26.2
+PARA STYLES v1.5.9 - Minecraft 26.2
+
+NEU IN v1.5.9
+- ITEMS -> Abbau-Animation (Risse beim Abbauen) aus Packs waehlen.
+- Dritter Reiter "FAV": Mit der Maus ueber eine Kategorie fahren und auf den Stern klicken,
+  dann landet sie in deinen Favoriten. Nochmal klicken = raus.
 
 NEU IN v1.5.8
 - Name geaendert: "Para Styles" (Einstellungen, Presets und Updates bleiben erhalten).
@@ -103,4 +108,4 @@ UNGETESTET
 
 GITHUB
 Eigenes Repository verwenden (nicht das von Paras Zockhilfe)!
-Artifact heisst: paras-styles-jar  ->  paras-styles-26.2-1.5.8.jar
+Artifact heisst: paras-styles-jar  ->  paras-styles-26.2-1.5.9.jar

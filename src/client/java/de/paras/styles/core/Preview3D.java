@@ -162,10 +162,31 @@ public final class Preview3D {
 	// ------------------------------------------------------------ Arten
 
 	/** Haupteinstieg. kind: CRYSTAL / ANCHOR / BLOCK / ITEM. */
+	/** Abbau-Animation: grauer Stein-Würfel mit einer der späten Riss-Stufen drauf. */
+	private static int[] destroy(String preview, Tex tex, int size) {
+		String base = preview.substring(0, preview.lastIndexOf('_') + 1);
+		BufferedImage crack = null;
+		for (int i = 7; i >= 0 && crack == null; i--) crack = tex.get(base + i + ".png");
+		if (crack == null) crack = tex.get(preview);
+		if (crack == null) return new int[size * size];
+		int w = crack.getWidth(), h = Math.min(crack.getHeight(), w);
+		BufferedImage out = new BufferedImage(w, h, BufferedImage.TYPE_INT_ARGB);
+		java.util.Random r = new java.util.Random(7);
+		for (int y = 0; y < h; y++) for (int x = 0; x < w; x++) {
+			int g = 118 + r.nextInt(22) - ((x * 16 / w + y * 16 / h) % 5 == 0 ? 14 : 0);
+			int c = crack.getRGB(x, y), a = c >>> 24;
+			double t = a / 255.0;
+			int rr = (int) (g * (1 - t) + ((c >> 16) & 255) * t), gg = (int) (g * (1 - t) + ((c >> 8) & 255) * t), bb = (int) (g * (1 - t) + (c & 255) * t);
+			out.setRGB(x, y, 0xFF000000 | (rr << 16) | (gg << 8) | bb);
+		}
+		return render("BLOCK", "parasstyles:destroy_preview", p -> out, size);
+	}
+
 	public static int[] render(String kind, String preview, Tex tex, int size) {
 		if ("SKY".equals(kind)) return skySet(preview, tex, size);
 		if ("HUD".equals(kind)) return Hud.preview(preview, tex, size);
 		if ("GUI".equals(kind)) return Hud.gui(preview, tex, size);
+		if ("DESTROY".equals(kind)) return destroy(preview, tex, size);
 		BufferedImage main = tex.get(preview);
 		if (main == null) return new int[size * size];
 		return switch (kind) {
