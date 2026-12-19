@@ -1,6 +1,8 @@
 package de.paras.styles;
 
 import com.mojang.blaze3d.platform.InputConstants;
+import de.paras.styles.license.Gate;
+import de.paras.styles.license.KeyScreen;
 import de.paras.styles.ui.StylesScreen;
 import de.paras.styles.update.UpdateScreen;
 import de.paras.styles.update.Updater;
@@ -29,18 +31,25 @@ public class StylesClient implements ClientModInitializer {
 				"key.parasstyles.menu", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_O, category));
 
 		// Auto-Update: beim Start suchen, im Hauptmenü fragen, beim Beenden austauschen
-		ClientLifecycleEvents.CLIENT_STARTED.register(mc -> Updater.checkAsync(false));
-		ClientLifecycleEvents.CLIENT_STOPPING.register(mc -> Updater.installOnExit());
-
-		BookHide.register();
+		ClientLifecycleEvents.CLIENT_STARTED.register(mc -> { Gate.start(); Updater.checkAsync(false); });
+		ClientLifecycleEvents.CLIENT_STOPPING.register(mc -> { Gate.leave(); Updater.installOnExit(); });
 
 		ClientTickEvents.END_CLIENT_TICK.register(mc -> {
+			// Freischaltung: Key fehlt oder Zugang gesperrt -> im Hauptmenue das Key-Fenster zeigen
+			if (Gate.showPrompt && mc.gui.screen() instanceof TitleScreen keyTitle) {
+				Gate.showPrompt = false;
+				mc.gui.setScreen(new KeyScreen(keyTitle, false));
+			} else if (!Gate.allowed() && mc.gui.screen() instanceof StylesScreen) {
+				mc.gui.setScreen(null); // Zugang wurde waehrend des Spielens entzogen
+			}
 			if (Updater.showPrompt && mc.gui.screen() instanceof TitleScreen title) {
 				Updater.showPrompt = false;
 				mc.gui.setScreen(new UpdateScreen(title));
 			}
 			while (OPEN.consumeClick()) {
-				if (mc.gui.screen() == null) mc.gui.setScreen(new StylesScreen());
+				if (mc.gui.screen() != null) continue;
+				if (Gate.allowed()) mc.gui.setScreen(new StylesScreen());
+				else if (!Gate.isChecking()) mc.gui.setScreen(new KeyScreen(null, true));
 			}
 		});
 	}

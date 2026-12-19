@@ -33,6 +33,7 @@ public final class Applier {
 	public static volatile boolean busy;
 
 	public static void applyAsync(Runnable after) {
+		if (!de.paras.styles.license.Gate.allowed()) { StyleStore.status = "Para Styles ist nicht freigeschaltet"; return; }
 		if (busy) return;
 		busy = true;
 		StyleStore.status = "Baue ParasStyles-Pack ...";
@@ -89,7 +90,6 @@ public final class Applier {
 						sounds.add(ev, entry);
 					}
 				} else {
-					forceVanillaDefs(dir, e.getKey(), st);
 					for (Map.Entry<String, byte[]> f : Builtins.files(st).entrySet()) write(dir, f.getKey(), f.getValue());
 				}
 				n++;

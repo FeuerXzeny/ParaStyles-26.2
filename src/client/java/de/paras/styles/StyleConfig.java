@@ -46,9 +46,6 @@ public class StyleConfig {
 	/** Auto-Update: 0 = Automatisch, 1 = Fragen, 2 = Aus. */
 	public int updateMode = 1;
 
-	/** Rezeptbuch-Knopf im Inventar ausblenden. */
-	public boolean hideBook = false;
-
 	// ---------- Presets ----------
 	public static class Preset {
 		public String name = "";

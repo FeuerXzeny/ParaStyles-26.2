@@ -1,14 +1,16 @@
-PARA STYLES v1.6.4 - Minecraft 26.2
+PARA STYLES v1.7.0 - Minecraft 26.2
 
-NEU IN v1.6.4
-- "Rezeptbuch unsichtbar": Das Buch ist nur noch unsichtbar, anklicken geht weiterhin.
-
-NEU IN v1.6.3
-- Painter: Text-Werkzeug "T". Text eintippen, mit der Maus an die richtige Stelle ziehen, Groesse -/+,
-  Normal/Schatten/Rand, Farbe wie beim Malen. "Einfuegen" oder Enter schreibt ihn ins Bild.
-- Einstellungen -> Inventar -> "Rezeptbuch unsichtbar": blendet den Rezeptbuch-Knopf im Inventar aus.
-- Behoben: Absturz im Painter bei "Zuruecksetzen"/"Zurueck", wenn kein Bild geladen ist.
-- Behoben: selbst gemalte Anchors gehen jetzt auch mit Redstone Tweaks.
+NEU IN v1.7.0
+- Freischaltung per Key: Beim ersten Start kommt ein Fenster "Para Styles freischalten". Key einfuegen
+  (Strg+V) und "Weiter" - der Key wird gespeichert und nie wieder abgefragt. "Abbrechen" = Mod bleibt aus
+  (mit der Taste O kommt das Fenster wieder). Der Key gehoert zu GENAU EINEM Minecraft-Account.
+- Freigeschaltet wird ueber den Lizenz-Server (Ordner "server"). Mit der Para-Admin-Mod verwaltest du,
+  wer die Mod nutzen darf, und siehst, wer gerade online ist. Wer ausgeschaltet wird, kann sie nicht mehr nutzen.
+- Offline-Toleranz: Ist der Server mal nicht erreichbar, laeuft die Mod bis zu 3 Tage weiter.
+- TESTMODUS: Steht in LicenseConfig.java bei SERVER_URL noch "DEIN-WORKER", gibt es keinen Server -
+  dann gilt nur dieser Test-Key (210 Zeichen):
+  ivuuph71xofk1utqe1r528m5x7p2wmmdtz6bdhni20c73y09crsgic1aggv2rkv7z6f1j9xqvr50r19bwqz89rod96hkmcb665j81r0wb5vv23vcn3i8fgzdvcxr3kk68x9cbsetzo9729eju7a670f8j8o1eli25r7puj5j95rb98zvm9dj7wdxo8sbl8gbrd5hz7fmfnmkc84ufr
+  VOR DER WEITERGABE: echte Adresse in LicenseConfig.java eintragen, damit der Test-Key nicht mehr geht!
 
 NEU IN v1.6.1
 - Painter: Inventar, Kisten, Amboss, Crystals und HD-Texturen (bis 512x512) jetzt malbar.
@@ -131,4 +133,4 @@ UNGETESTET
 
 GITHUB
 Eigenes Repository verwenden (nicht das von Paras Zockhilfe)!
-Artifact heisst: paras-styles-jar  ->  paras-styles-26.2-1.6.4.jar
+Artifact heisst: paras-styles-jar  ->  paras-styles-26.2-1.7.0.jar

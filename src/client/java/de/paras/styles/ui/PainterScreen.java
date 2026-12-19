@@ -9,7 +9,6 @@ import de.paras.styles.core.Builtins;
 import de.paras.styles.core.PackScanner;
 import de.paras.styles.core.PackSource;
 import de.paras.styles.core.Painted;
-import de.paras.styles.core.PixelText;
 import de.paras.styles.core.Preview3D;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.EditBox;
@@ -52,18 +51,10 @@ public class PainterScreen extends Screen {
 	private String problem; // warum gerade nicht gemalt werden kann
 
 	// Werkzeuge
-	private static final String[] TOOL_ICON = {"✎", "⌫", "◉", "▧", "╱", "✥", "T"};
-	private static final String[] TOOL_NAME = {"Stift", "Radierer", "Pipette", "Füllen", "Linie", "Verschieben (auch Mittelklick / Leertaste)", "Text"};
-	private static final int PAN = 5, TEXT = 6;
+	private static final String[] TOOL_ICON = {"✎", "⌫", "◉", "▧", "╱", "✥"};
+	private static final String[] TOOL_NAME = {"Stift", "Radierer", "Pipette", "Füllen", "Linie", "Verschieben (auch Mittelklick / Leertaste)"};
 	private int tool, brush = 1;
 	private boolean mirror;
-
-	// Text-Werkzeug: Der Text schwebt über dem Bild, bis er eingefügt wird
-	private EditBox textBox;
-	private String text = "";
-	private int textSize = 1, textStyle, textX, textY;
-	private boolean textPlaced;
-	private int grabX, grabY;
 
 	// Farbe
 	private float hue = 0.92f, sat = 0.53f, val = 0.96f;
@@ -74,7 +65,7 @@ public class PainterScreen extends Screen {
 	private boolean hexUpdating;
 
 	// Maus
-	private int drag; // 0 nichts, 1 malen, 2 SV, 3 Farbton, 4 Alpha, 5 Linie, 6 verschieben, 7 Text ziehen
+	private int drag; // 0 nichts, 1 malen, 2 SV, 3 Farbton, 4 Alpha, 5 Linie, 6 verschieben
 	// Ansicht
 	private float zoom = 1, offX, offY;
 	private double panMX, panMY;
@@ -111,31 +102,22 @@ public class PainterScreen extends Screen {
 	private int areaW() { return rightX() - 6 - areaX(); }
 	private int areaH() { return ph() - HEAD - FOOT - 22; }
 	private float canX() { return areaX() + offX; }
-	private float canY() { return canTop() + offY; }
-	private static final int TEXT_BAR = 40;
-	/** Beim Text-Werkzeug liegt über der Malfläche die Text-Leiste. */
-	private int canTop() { return areaY() + (tool == TEXT ? TEXT_BAR : 0); }
-	private int canH() { return areaH() - (tool == TEXT ? TEXT_BAR : 0); }
-	/** Abstand der Werkzeug-Knöpfe - bei wenig Höhe enger, damit die Pinselgrößen noch hinpassen. */
-	private int toolStep() { return Math.max(15, Math.min(26, (areaH() - 64) / (TOOL_ICON.length + 1))); }
-	private int toolH() { return toolStep() - 2; }
-	private int sizeStep() { return toolStep() >= 24 ? 18 : 15; }
-	private int sizeY() { return areaY() + (TOOL_ICON.length + 1) * toolStep() + 14; }
+	private float canY() { return areaY() + offY; }
 	private float fitZoom() {
-		float z = Math.min(areaW() / (float) iw, canH() / (float) ih) * 0.96f;
+		float z = Math.min(areaW() / (float) iw, areaH() / (float) ih) * 0.96f;
 		return z >= 1 ? (float) Math.floor(z) : z;
 	}
 	private void fitView() {
 		if (px == null) return;
 		zoom = fitZoom();
 		offX = (areaW() - iw * zoom) / 2f;
-		offY = (canH() - ih * zoom) / 2f;
+		offY = (areaH() - ih * zoom) / 2f;
 	}
 	private void zoomAt(double mx, double my, float nz) {
 		float min = Math.min(fitZoom(), 1f) * 0.5f;
 		nz = Math.max(min, Math.min(64f, nz));
 		if (nz >= 1) nz = Math.round(nz);
-		float ax = (float) (mx - areaX()), ay = (float) (my - canTop());
+		float ax = (float) (mx - areaX()), ay = (float) (my - areaY());
 		offX = ax - (ax - offX) * nz / zoom;
 		offY = ay - (ay - offY) * nz / zoom;
 		zoom = nz;
@@ -156,13 +138,6 @@ public class PainterScreen extends Screen {
 		hex.setMaxLength(9);
 		hex.setResponder(this::hexTyped);
 		this.addRenderableWidget(hex);
-		textBox = new EditBox(this.font, 0, 0, 100, 16, Component.literal("Text"));
-		textBox.setHint(Component.literal("Text eingeben ..."));
-		textBox.setMaxLength(48);
-		textBox.setValue(text);
-		textBox.setResponder(v -> text = v);
-		textBox.visible = false;
-		this.addRenderableWidget(textBox);
 		if (px != null) fitView();
 		else if (!items.isEmpty()) selectItem(Math.min(itemIdx, items.size() - 1));
 		syncHex();
@@ -179,8 +154,7 @@ public class PainterScreen extends Screen {
 
 	private void selectTexture() {
 		tplNames.clear(); tplData.clear(); tplIdx = 0;
-		px = null; orig = null; problem = null;
-		undo.clear(); redo.clear();
+		px = null; problem = null;
 		if (textures.isEmpty()) { problem = "Diese Kategorie kann man nicht bemalen"; return; }
 		String key = items.get(itemIdx), path = textures.get(texIdx);
 		byte[] v = Builtins.vanilla(path);
@@ -201,16 +175,14 @@ public class PainterScreen extends Screen {
 	private void loadTemplate() {
 		problem = null;
 		BufferedImage img = Preview3D.decode(tplData.get(tplIdx));
-		if (img == null) { problem = "Bild kann nicht gelesen werden"; px = null; orig = null; undo.clear(); redo.clear(); return; }
+		if (img == null) { problem = "Bild kann nicht gelesen werden"; px = null; return; }
 		int w = img.getWidth(), h = img.getHeight();
 		if (h > w && h % w == 0 && !textures.get(texIdx).contains("/gui/")) h = w; // Animation: nur erstes Bild
-		if (w > Painted.MAX || h > Painted.MAX) { problem = "Zu groß zum Malen (" + w + "×" + h + ")"; px = null; orig = null; undo.clear(); redo.clear(); return; }
+		if (w > Painted.MAX || h > Painted.MAX) { problem = "Zu groß zum Malen (" + w + "×" + h + ")"; px = null; return; }
 		iw = w; ih = h;
 		px = new int[w * h];
 		for (int y = 0; y < h; y++) for (int x = 0; x < w; x++) px[y * w + x] = img.getRGB(x, y);
 		orig = px.clone();
-		textPlaced = false;
-		textSize = Math.max(1, Math.min(maxTextSize(), iw / 256));
 		undo.clear(); redo.clear();
 		fitView();
 		// Farben aus dem Bild (bis 10, nach Farbton sortiert)
@@ -302,80 +274,9 @@ public class PainterScreen extends Screen {
 		}
 	}
 
-	// ------------------------------------------------------------ Text
-	private int maxTextSize() { return Math.max(1, Math.min(12, iw / 16)); }
-	private boolean hasText() { return px != null && !text.isBlank() && (tool == TEXT || tool == PAN); }
-	private int textW() { return PixelText.width(text) * textSize; }
-	private int textH() { return PixelText.HEIGHT * textSize; }
-
-	/** Startplatz: Mitte des Bildes, bei Inventar/Kisten/Amboss Mitte des sichtbaren Fensters (links oben im Bild). */
-	private void placeText() {
-		if (textPlaced) return;
-		boolean gui = textures.get(texIdx).contains("/gui/container/");
-		textX = (gui ? iw * 88 / 256 : iw / 2) - textW() / 2;
-		textY = (gui ? ih * 83 / 256 : ih / 2) - textH() / 2;
-	}
-
-	private List<int[]> textRects() {
-		placeText();
-		return PixelText.rects(text, textX, textY, textSize, textStyle, alpha == 0 ? color() | 0xFF000000 : color());
-	}
-
-	/** Schreibt den schwebenden Text fest ins Bild (mit Rückgängig). */
-	private void stampText() {
-		if (!hasText()) return;
-		List<int[]> l = textRects();
-		pushUndo();
-		for (int[] q : l) for (int y = 0; y < q[3]; y++) for (int x = 0; x < q[2]; x++) set(q[0] + x, q[1] + y, q[4]);
-		remember(color());
-		textPlaced = false;
-		textBox.setValue("");
-		text = "";
-	}
-
-	private void setTool(int t) {
-		if (t == tool) return;
-		if (t != PAN && t != TEXT) stampText(); // angefangener Text geht beim Wechseln nicht verloren
-		boolean fit = px != null && Math.abs(zoom - fitZoom()) < 0.001f;
-		int before = canTop();
-		tool = t;
-		if (fit) fitView(); else offY += before - canTop();
-		if (t == TEXT) { textBox.visible = px != null; this.setFocused(textBox); }
-		else if (this.getFocused() == textBox) this.setFocused(null);
-	}
-
-	private void textBar(GuiGraphicsExtractor g, int mx, int my) {
-		boolean on = tool == TEXT && px != null;
-		textBox.visible = on;
-		if (!on) return;
-		int x = areaX(), y = areaY(), w = areaW();
-		textBox.setX(x); textBox.setY(y); textBox.setWidth(w);
-		y += 20;
-		textButton(g, mx, my, x, y, 16, "−");
-		Ui.center(g, font, textSize + "x", x + 28, y + 4, Theme.TEXT);
-		textButton(g, mx, my, x + 40, y, 16, "+");
-		textButton(g, mx, my, x + 60, y, 50, PixelText.STYLES[textStyle]);
-		textButton(g, mx, my, x + 114, y, Math.min(70, w - 114), "Einfügen");
-	}
-
-	private void textButton(GuiGraphicsExtractor g, int mx, int my, int x, int y, int w, String label) {
-		Ui.framed(g, x, y, w, 16, Ui.inside(mx, my, x, y, w, 16) ? Theme.accentA(70) : 0xFF121826, 0x50FFFFFF);
-		Ui.center(g, font, label, x + w / 2, y + 4, Theme.TEXT);
-	}
-
-	private boolean textBarClick(double mx, double my) {
-		if (tool != TEXT || px == null) return false;
-		int x = areaX(), y = areaY() + 20, w = areaW();
-		if (Ui.inside(mx, my, x, y, 16, 16)) { textSize = Math.max(1, textSize - 1); return true; }
-		if (Ui.inside(mx, my, x + 40, y, 16, 16)) { textSize = Math.min(maxTextSize(), textSize + 1); return true; }
-		if (Ui.inside(mx, my, x + 60, y, 50, 16)) { textStyle = (textStyle + 1) % PixelText.STYLES.length; return true; }
-		if (Ui.inside(mx, my, x + 114, y, Math.min(70, w - 114), 16)) { stampText(); return true; }
-		return false;
-	}
-
 	private int cellAtX(double mx) { return (int) Math.floor((mx - canX()) / zoom); }
 	private int cellAtY(double my) { return (int) Math.floor((my - canY()) / zoom); }
-	private boolean inArea(double mx, double my) { return Ui.inside(mx, my, areaX(), canTop(), areaW(), canH()); }
+	private boolean inArea(double mx, double my) { return Ui.inside(mx, my, areaX(), areaY(), areaW(), areaH()); }
 	private boolean onCanvas(double mx, double my) {
 		if (px == null || !inArea(mx, my)) return false;
 		int x = cellAtX(mx), y = cellAtY(my);
@@ -395,7 +296,6 @@ public class PainterScreen extends Screen {
 
 	private void save() {
 		if (px == null) return;
-		stampText(); // noch schwebenden Text mitspeichern
 		try {
 			BufferedImage img = new BufferedImage(iw, ih, BufferedImage.TYPE_INT_ARGB);
 			for (int y = 0; y < ih; y++) for (int x = 0; x < iw; x++) img.setRGB(x, y, px[y * iw + x]);
@@ -437,13 +337,12 @@ public class PainterScreen extends Screen {
 		left(g, mx, my);
 		toolsBar(g, mx, my);
 		canvas(g, mx, my);
-		textBar(g, mx, my);
 		colors(g, mx, my);
 		footer(g, mx, my);
 		super.extractRenderState(g, mx, my, delta);
 		// Werkzeug-Tooltip
 		for (int i = 0; i < TOOL_NAME.length + 1; i++)
-			if (Ui.inside(mx, my, toolX(), areaY() + i * toolStep(), 24, toolH()))
+			if (Ui.inside(mx, my, toolX(), areaY() + i * 26, 24, 24))
 				Ui.text(g, font, i < TOOL_NAME.length ? TOOL_NAME[i] : "Spiegeln (links = rechts)", mx + 10, my - 4, Theme.TEXT);
 	}
 
@@ -491,25 +390,25 @@ public class PainterScreen extends Screen {
 	private void toolsBar(GuiGraphicsExtractor g, int mx, int my) {
 		int x = toolX(), y = areaY();
 		for (int i = 0; i <= TOOL_ICON.length; i++) {
-			int ty = y + i * toolStep();
+			int ty = y + i * 26;
 			boolean on = i < TOOL_ICON.length ? tool == i : mirror;
-			boolean hov = Ui.inside(mx, my, x, ty, 24, toolH());
-			Ui.framed(g, x, ty, 24, toolH(), on ? Theme.accentA(130) : (hov ? 0xFF1A2233 : 0xFF121826), on ? Theme.accent() : 0x40FFFFFF);
-			Ui.center(g, font, i < TOOL_ICON.length ? TOOL_ICON[i] : "⇋", x + 12, ty + (toolH() - 8) / 2, Theme.TEXT);
+			boolean hov = Ui.inside(mx, my, x, ty, 24, 24);
+			Ui.framed(g, x, ty, 24, 24, on ? Theme.accentA(130) : (hov ? 0xFF1A2233 : 0xFF121826), on ? Theme.accent() : 0x40FFFFFF);
+			Ui.center(g, font, i < TOOL_ICON.length ? TOOL_ICON[i] : "⇋", x + 12, ty + 8, Theme.TEXT);
 		}
-		int sy = sizeY();
-		Ui.center(g, font, "Größe", x + 12, sy - 10, Theme.MUTED);
+		int sy = y + (TOOL_ICON.length + 1) * 26 + 6;
+		Ui.center(g, font, "Größe", x + 12, sy, Theme.MUTED);
 		for (int b = 1; b <= 3; b++) {
-			int by = sy + (b - 1) * sizeStep();
+			int by = sy + 10 + (b - 1) * 18;
 			boolean on = brush == b;
-			Ui.framed(g, x, by, 24, sizeStep() - 2, on ? Theme.accentA(110) : 0xFF121826, on ? Theme.accent() : 0x40FFFFFF);
+			Ui.framed(g, x, by, 24, 16, on ? Theme.accentA(110) : 0xFF121826, on ? Theme.accent() : 0x40FFFFFF);
 			int q = b * 2;
-			g.fill(x + 12 - q / 2, by + sizeStep() / 2 - 1 - q / 2, x + 12 - q / 2 + q, by + sizeStep() / 2 - 1 - q / 2 + q, Theme.TEXT);
+			g.fill(x + 12 - q / 2, by + 8 - q / 2, x + 12 - q / 2 + q, by + 8 - q / 2 + q, Theme.TEXT);
 		}
 	}
 
 	private void canvas(GuiGraphicsExtractor g, int mx, int my) {
-		int ax = areaX(), ay = canTop(), aw = areaW(), ah = canH();
+		int ax = areaX(), ay = areaY(), aw = areaW(), ah = areaH();
 		g.fill(ax, ay, ax + aw, ay + ah, 0xFF080B12);
 		if (px == null) {
 			Ui.center(g, font, problem != null ? problem : "Wähle links ein Item", ax + aw / 2, ay + ah / 2, Theme.MUTED);
@@ -552,14 +451,7 @@ public class PainterScreen extends Screen {
 				if (e2 <= dx) { err += dx; y0 += sy; }
 			}
 		}
-		if (hasText()) { // schwebender Text + Rahmen
-			for (int[] q : textRects())
-				g.fill((int) (cx + q[0] * z), (int) (cy + q[1] * z), (int) Math.ceil(cx + (q[0] + q[2]) * z), (int) Math.ceil(cy + (q[1] + q[3]) * z), q[4]);
-			int tx0 = (int) (cx + textX * z) - 2, ty0 = (int) (cy + textY * z) - 2, tx1 = (int) Math.ceil(cx + (textX + textW()) * z) + 2, ty1 = (int) Math.ceil(cy + (textY + textH()) * z) + 2;
-			g.fill(tx0, ty0, tx1, ty0 + 1, 0x90FFFFFF); g.fill(tx0, ty1 - 1, tx1, ty1, 0x90FFFFFF);
-			g.fill(tx0, ty0, tx0 + 1, ty1, 0x90FFFFFF); g.fill(tx1 - 1, ty0, tx1, ty1, 0x90FFFFFF);
-		}
-		boolean panMode = tool == PAN || tool == TEXT || space || drag == 6;
+		boolean panMode = tool == 5 || space || drag == 6;
 		if (onCanvas(mx, my) && !panMode) {
 			int hx = cellAtX(mx), hy = cellAtY(my);
 			int b = tool <= 1 || tool == 4 ? brush : 1;
@@ -571,7 +463,6 @@ public class PainterScreen extends Screen {
 		// Info + Zoom-Knöpfe unter der Fläche
 		int iy = ay + ah + 5;
 		if (onCanvas(mx, my)) Ui.text(g, font, "Pixel " + (cellAtX(mx) + 1) + ", " + (cellAtY(my) + 1) + "  (" + iw + "×" + ih + ")", ax, iy, Theme.MUTED);
-		else if (tool == TEXT) Ui.text(g, font, "Text mit der Maus ziehen", ax, iy, 0xFF64748B);
 		else Ui.text(g, font, "Mausrad = Zoom · Mittelklick/Leertaste = verschieben", ax, iy, 0xFF64748B);
 		int bx = ax + aw - 3 * 20 - 40;
 		Ui.right(g, font, (z >= 1 ? Math.round(z * 100) : Math.round(z * 100)) + "%", bx - 4, iy, Theme.TEXT);
@@ -673,7 +564,6 @@ public class PainterScreen extends Screen {
 	@Override
 	public boolean mouseClicked(MouseButtonEvent e, boolean dbl) {
 		if (super.mouseClicked(e, dbl)) return true;
-		this.setFocused(null); // raus aus den Textfeldern, damit Strg+Z und Leertaste wieder gehen
 		double mx = e.x(), my = e.y();
 		int x = px0(), w = pw();
 		if (Ui.inside(mx, my, x + w - 78, py0() + 5, 70, 18)) { onClose(); return true; }
@@ -693,13 +583,12 @@ public class PainterScreen extends Screen {
 			tplIdx = Math.floorMod(tplIdx + (mx < lx + LEFT / 2 ? -1 : 1), tplNames.size());
 			loadTemplate(); return true;
 		}
-		if (textBarClick(mx, my)) return true;
 		// Werkzeuge
 		int tx = toolX();
 		for (int i = 0; i <= TOOL_ICON.length; i++)
-			if (Ui.inside(mx, my, tx, areaY() + i * toolStep(), 24, toolH())) { if (i < TOOL_ICON.length) setTool(i); else mirror = !mirror; return true; }
-		int sy0 = sizeY();
-		for (int b = 1; b <= 3; b++) if (Ui.inside(mx, my, tx, sy0 + (b - 1) * sizeStep(), 24, sizeStep() - 2)) { brush = b; return true; }
+			if (Ui.inside(mx, my, tx, areaY() + i * 26, 24, 24)) { if (i < TOOL_ICON.length) tool = i; else mirror = !mirror; return true; }
+		int sy0 = areaY() + (TOOL_ICON.length + 1) * 26 + 16;
+		for (int b = 1; b <= 3; b++) if (Ui.inside(mx, my, tx, sy0 + (b - 1) * 18, 24, 16)) { brush = b; return true; }
 		// Farbe
 		if (Ui.inside(mx, my, svX(), svY(), SV, SV)) { drag = 2; pickSV(mx, my); return true; }
 		if (Ui.inside(mx, my, svX() + SV + 4, svY(), 14, SV)) { drag = 3; pickHue(my); return true; }
@@ -715,25 +604,14 @@ public class PainterScreen extends Screen {
 		// Zoom-Knöpfe
 		int iy = areaY() + areaH() + 5, zbx = areaX() + areaW() - 100;
 		if (px != null) {
-			if (Ui.inside(mx, my, zbx, iy - 4, 18, 15)) { zoomAt(areaX() + areaW() / 2.0, canTop() + canH() / 2.0, nextZoom(zoom, false)); return true; }
-			if (Ui.inside(mx, my, zbx + 20, iy - 4, 18, 15)) { zoomAt(areaX() + areaW() / 2.0, canTop() + canH() / 2.0, nextZoom(zoom, true)); return true; }
+			if (Ui.inside(mx, my, zbx, iy - 4, 18, 15)) { zoomAt(areaX() + areaW() / 2.0, areaY() + areaH() / 2.0, nextZoom(zoom, false)); return true; }
+			if (Ui.inside(mx, my, zbx + 20, iy - 4, 18, 15)) { zoomAt(areaX() + areaW() / 2.0, areaY() + areaH() / 2.0, nextZoom(zoom, true)); return true; }
 			if (Ui.inside(mx, my, zbx + 40, iy - 4, 18, 15)) { fitView(); return true; }
-			if (Ui.inside(mx, my, zbx + 60, iy - 4, 22, 15)) { zoomAt(areaX() + areaW() / 2.0, canTop() + canH() / 2.0, 1f); return true; }
+			if (Ui.inside(mx, my, zbx + 60, iy - 4, 22, 15)) { zoomAt(areaX() + areaW() / 2.0, areaY() + areaH() / 2.0, 1f); return true; }
 		}
 		// Verschieben
-		if (px != null && inArea(mx, my) && (e.button() == 2 || tool == PAN || space)) {
+		if (px != null && inArea(mx, my) && (e.button() == 2 || tool == 5 || space)) {
 			drag = 6; panMX = mx; panMY = my; panOX = offX; panOY = offY;
-			return true;
-		}
-		// Text anfassen: direkt auf dem Text = ziehen, daneben = Text dorthin holen
-		if (tool == TEXT && e.button() == 0 && px != null && inArea(mx, my)) {
-			if (text.isBlank()) { this.setFocused(textBox); return true; }
-			placeText();
-			textPlaced = true;
-			int cx = cellAtX(mx), cy = cellAtY(my);
-			if (cx < textX || cy < textY || cx >= textX + textW() || cy >= textY + textH()) { textX = cx - textW() / 2; textY = cy - textH() / 2; }
-			grabX = cx - textX; grabY = cy - textY;
-			drag = 7;
 			return true;
 		}
 		// Leinwand
@@ -783,11 +661,6 @@ public class PainterScreen extends Screen {
 			case 3 -> { pickHue(my); return true; }
 			case 4 -> { pickAlpha(my); return true; }
 			case 6 -> { offX = panOX + (float) (mx - panMX); offY = panOY + (float) (my - panMY); return true; }
-			case 7 -> {
-				textX = Math.max(-textW() + 1, Math.min(iw - 1, cellAtX(mx) - grabX));
-				textY = Math.max(-textH() + 1, Math.min(ih - 1, cellAtY(my) - grabY));
-				return true;
-			}
 			case 5 -> { lineEX = Math.max(0, Math.min(iw - 1, cellAtX(mx))); lineEY = Math.max(0, Math.min(ih - 1, cellAtY(my))); return true; }
 			default -> { return super.mouseDragged(e, dx, dy); }
 		}
@@ -814,12 +687,7 @@ public class PainterScreen extends Screen {
 
 	@Override
 	public boolean keyPressed(KeyEvent event) {
-		if (textBox != null && textBox.visible && textBox.isFocused()
-				&& (event.key() == org.lwjgl.glfw.GLFW.GLFW_KEY_ENTER || event.key() == org.lwjgl.glfw.GLFW.GLFW_KEY_KP_ENTER)) {
-			stampText();
-			return true;
-		}
-		boolean typing = (hex != null && hex.isFocused()) || (textBox != null && textBox.isFocused());
+		boolean typing = hex != null && hex.isFocused();
 		if (!typing && event.key() == org.lwjgl.glfw.GLFW.GLFW_KEY_SPACE) { space = true; return true; }
 		if (!typing && (event.modifiers() & org.lwjgl.glfw.GLFW.GLFW_MOD_CONTROL) != 0 && event.key() == org.lwjgl.glfw.GLFW.GLFW_KEY_Z) {
 			if (!undo.isEmpty()) { redo.push(px.clone()); px = undo.pop(); }
