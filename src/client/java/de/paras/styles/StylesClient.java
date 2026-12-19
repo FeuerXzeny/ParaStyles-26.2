@@ -25,6 +25,7 @@ public class StylesClient implements ClientModInitializer {
 	public void onInitializeClient() {
 		StyleConfig.load();
 		StyleStore.load();
+		BookHide.register();
 
 		KeyMapping.Category category = KeyMapping.Category.register(Identifier.fromNamespaceAndPath(MOD_ID, "main"));
 		OPEN = KeyMappingHelper.registerKeyMapping(new KeyMapping(

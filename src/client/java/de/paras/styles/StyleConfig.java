@@ -38,6 +38,8 @@ public class StyleConfig {
 	/** 0 Regen, 1 Punkte, 2 Sterne, 3 Schnee */
 	public int particleStyle = 0;
 	public boolean tileGlow = true;
+	/** Rezeptbuch-Knopf im Inventar nicht zeichnen (bleibt aber anklickbar). */
+	public boolean hideBook = false;
 	/** Scharfe Vorschau (doppelte Auflösung). */
 	public boolean sharp = true;
 	/** Motiv im Fenster (0 = keins, siehe core.Motifs) und wie stark es abgedunkelt wird (Prozent). */

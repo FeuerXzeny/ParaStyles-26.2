@@ -1,4 +1,8 @@
-PARA STYLES v1.7.0 - Minecraft 26.2
+PARA STYLES v1.7.1 - Minecraft 26.2
+
+NEU IN v1.7.1
+- Einstellung "Rezeptbuch unsichtbar" (Reiter Einstellungen -> Inventar): der Rezeptbuch-Knopf im Inventar wird nicht
+  gezeichnet, ist aber weiter anklickbar. (Behebt den Build-Fehler "hideBook" in BookHide.java.)
 
 NEU IN v1.7.0
 - Freischaltung per Key: Beim ersten Start kommt ein Fenster "Para Styles freischalten". Key einfuegen
@@ -133,4 +137,4 @@ UNGETESTET
 
 GITHUB
 Eigenes Repository verwenden (nicht das von Paras Zockhilfe)!
-Artifact heisst: paras-styles-jar  ->  paras-styles-26.2-1.7.0.jar
+Artifact heisst: paras-styles-jar  ->  paras-styles-26.2-1.7.1.jar
