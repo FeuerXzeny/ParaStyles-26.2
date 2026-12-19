@@ -1,26 +1,129 @@
-PARA ADMIN v1.0.0 - Minecraft 26.2
+PARA STYLES v1.7.2 - Minecraft 26.2
 
-Mit dieser Mod verwaltest du, wer Para Styles nutzen darf. Oeffnen: Taste U (aenderbar unter Steuerung).
+NEU IN v1.7.2
+- Die Key-Abfrage ist wieder entfernt: Die Mod startet ohne Key-Fenster und ohne Server.
+- Einstellung "Rezeptbuch unsichtbar" (Reiter Einstellungen -> Inventar): der Rezeptbuch-Knopf im Inventar wird
+  nicht gezeichnet, ist aber weiter anklickbar.
 
-ERSTES MAL
-  Der Lizenz-Server muss laufen (Ordner "server", ANLEITUNG-SERVER.txt).
-  Beim ersten Oeffnen: Server-Adresse + Admin-Passwort (ADMIN_TOKEN) eintragen -> "Speichern & testen".
+NEU IN v1.6.1
+- Painter: Inventar, Kisten, Amboss, Crystals und HD-Texturen (bis 512x512) jetzt malbar.
+- Groessere Malflaeche, Zoom mit Mausrad (zur Maus hin) oder -/+ Knoepfen, "⤢" = ganz zeigen, "1:1".
+- Verschieben: Werkzeug ✥, Mittelklick ziehen oder Leertaste halten + ziehen.
+- Eigene Crystals/Inventare zeigen in der Kachel die richtige Vorschau (3D-Crystal, Inventar-Bild).
 
-MENUE
-  Suche           filtert nach Namen
-  Alle / Nutzer   Alle = alle eingetragenen Namen, Nutzer = nur die, die auf AN stehen
-  Only online     zeigt nur Spieler, die gerade Minecraft mit Para Styles offen haben
-  AN/AUS          Zugang sofort ein-/ausschalten
-  Key             neuen Key erzeugen (alter wird ungueltig) - nochmal klicken zum Bestaetigen
-  x               Spieler entfernen - nochmal klicken zum Bestaetigen
-  + Hinzufuegen   Minecraft-Namen eingeben -> Key erscheint einmalig -> "Kopieren" -> verschicken
+NEU IN v1.6.0
+- Item Painter (Knopf "✎ Painter" oben): alle Favoriten (★) bemalen. Werkzeuge Stift, Radierer,
+  Pipette, Fuellen, Linie, Spiegeln, Pinselgroesse 1-3. Farbfeld, Farbton, Durchsichtigkeit, HEX,
+  zuletzt benutzte Farben, Farben aus dem Item. Vorlage: Vanilla oder ein Pack. Rueckgaengig (auch Strg+Z).
+  "Als Style speichern" legt ihn als eigene Kachel an (config/paras_styles_painted) und waehlt ihn aus.
+  Animierte Texturen: nur das erste Bild.
 
-Punkt-Farben: gruen = online, grau = offline, rot = ausgeschaltet. Gelb "noch nicht aktiviert" = Key noch nicht eingegeben.
+NEU IN v1.5.9
+- ITEMS -> Abbau-Animation (Risse beim Abbauen) aus Packs waehlen.
+- Dritter Reiter "FAV": Mit der Maus ueber eine Kategorie fahren und auf den Stern klicken,
+  dann landet sie in deinen Favoriten. Nochmal klicken = raus.
 
-WICHTIG
-  - Gib diese Mod NIEMANDEM weiter und lade sie nicht in ein oeffentliches Repository/Release.
-  - Das Admin-Passwort steht in config/para_admin.json auf deinem PC.
+NEU IN v1.5.8
+- Name geaendert: "Para Styles" (Einstellungen, Presets und Updates bleiben erhalten).
 
-BAUEN
-  Projekt in ein (privates) GitHub-Repo, Actions -> "Para Admin bauen" -> Artifact "para-admin-jar".
-  Die JAR in den mods-Ordner (mit Fabric Loader + Fabric API fuer 26.2).
+NEU IN v1.5.7
+- Neuer Knopf "Packs" oben (links neben Presets): Liste aller Texture Packs. Klick = das ganze
+  Pack uebernehmen (alle Reiter, die es hat). Suche filtert auch die Pack-Liste. Suchleiste schmaler.
+
+NEU IN v1.5.6
+- EXTRAS -> GUI: Inventar, Kisten (Kiste/Doppelkiste/Enderkiste/Fass + Shulker) und Amboss aus Packs
+  waehlen - z. B. dunkle Inventare.
+
+NEU IN v1.5.5
+- Pack-Liste noch aufgeraeumter: Dripstone, Redstone-Staub, Schild, Armbrust, Schallplatten,
+  Strukturbloecke usw. sind jeweils ein Eintrag. Sachen mit eigener Kategorie (Perle, Anchor,
+  Mace ...) tauchen nicht mehr doppelt auf. Beim ersten Oeffnen wird einmal neu gescannt.
+
+NEU IN v1.5.4
+- Anchors funktionieren jetzt auch, wenn ein anderes Pack (z. B. Redstone Tweaks) die Anchor-Modelle aendert.
+
+NEU IN v1.5.3
+- Crystals drehen sich langsamer und viel fluessiger (96 Bilder pro Umdrehung, 8 Sekunden).
+
+NEU IN v1.5.2
+- Einstellungen -> Hintergrund -> "Motiv im Fenster": Sonnenuntergang, Dunkler Wald, Schnee,
+  Sternennacht, Ozean, Kirschbluete. Aussen bleibt dein Stil (z. B. Glas), nur das Fenster
+  bekommt das Motiv. "Motiv-Abdunklung" regelt, wie dunkel es ist.
+
+NEU IN v1.5.1
+- EXTRAS -> HUD -> Hotbar: Hotbar aus Packs waehlen (neue Hotbar-Bilder und altes widgets.png).
+- Anchors: eigene Modelle/Texturnamen der Packs werden jetzt mitgenommen.
+
+NEU IN v1.5
+- Auto-Update: Beim Start sucht die Mod nach einer neuen Version auf GitHub
+  (FeuerXzeny/ParaStyles-26.2). Im Hauptmenue kommt "Neue Version installieren? Ja/Nein".
+  Nach "Ja" wird geladen, beim Beenden von Minecraft wird die alte JAR ausgetauscht.
+  Einstellungen -> Updates: Automatisch / Fragen (Standard) / Aus.
+
+NEU IN v1.4
+- Crystals drehen sich in der Vorschau (animiert).
+- Pack-Liste aufgeraeumt: versteckte Mac-Dateien ("._...") weg, Feuer-Bilder, Lagerfeuer
+  und Fire-Layer weg (Feuer hat eine eigene Kategorie).
+- Alle Seiten/Zustaende/Nummern eines Blocks oder Items sind ein Eintrag
+  (z. B. Ofen oben/seite/vorne/an). Alle Verzauberungs-Buecher = "Verzauberte Buecher".
+- Beim ersten Oeffnen wird einmal automatisch neu gescannt.
+==================================
+
+WAS IST DAS?
+Eine eigene Mod (unabhaengig von Paras Zockhilfe). Du suchst dir aus allen deinen
+Texture Packs einzelne Texturen aus und kombinierst sie - z. B. Crystals aus Pack B,
+Anchors aus Pack A, Gapples aus Pack C.
+
+OEFFNEN: Taste O (aenderbar unter Optionen > Steuerung > Para Styles)
+
+SO GEHT'S
+1. Alle Texture Packs (ZIP oder Ordner) in .minecraft/resourcepacks legen.
+   Sie muessen dort NICHT aktiviert sein.
+2. Im Spiel O druecken -> unten "Scan". Beim ersten Oeffnen scannt die Mod automatisch.
+3. Links einen Reiter waehlen:
+   ITEMS:  Crystals, Perlen, Totems, Gapples, XP-Flaschen, Obsidian, Anchors, Glowstone,
+           Cobwebs, Wind Charges, Maces, Feuer - darunter ALLE weiteren Bloecke/Items
+           aus deinen Packs (Suche oben in der Mitte).
+   EXTRAS: Armor Glint (aus Packs + eigene Farben: Rot, Blau, Gruen, Gold, Pink, Tuerkis,
+           Weiss, Dunkel-Lila, Regenbogen)
+           Sounds: Hit-Sounds, Shield-Break, Shield-Block, Totem-Pop - je 28 Sounds,
+           mit dem Play-Knopf vorher anhoeren
+           Skies: komplette Himmel - pro Pack alles zusammen (Sonne, Mond, Wolken,
+           End-Himmel und, falls drin, die ganze Skybox). Eigene: Klassik Pixel,
+           Klarer Himmel, Blutnacht, Eisnacht.
+4. Style anklicken = auswaehlen. Doppelklick = sofort anwenden.
+5. Unten "Anwenden": die Mod baut daraus das Pack "ParasStyles", legt es GANZ OBEN
+   auf deine Pack-Liste und laedt die Texturen neu.
+   "Alles zuruecksetzen" = alles wieder Standard.
+6. "Groesse in der Hand" oben im Reiter: Item-Groesse in der Hand (pro Reiter).
+   Im Reiter "Feuer" steht dort "Feuer-Hoehe": wie viel Feuer du im Bild siehst, wenn du
+   brennst (Feuer auf Bloecken bleibt normal). Danach "Anwenden".
+7. "Einstellungen" oben rechts: Hintergrund, Farben, Partikel, Kachelgroesse usw.
+
+PRESETS (oben rechts "Presets")
+- Links Namen eingeben -> Speichern: speichert deine aktuelle Auswahl (alle Reiter)
+  plus die Groessen in der Hand. Gleicher Name = ueberschreiben.
+- Laden = Kombi uebernehmen (mit "Beim Laden sofort anwenden" direkt angewendet).
+- Ueberschreiben = aktuelle Auswahl unter diesem Namen speichern.
+- x zweimal klicken = loeschen.
+- Fehlt ein Pack aus dem Preset, bleibt der Reiter auf Standard (Hinweis unten).
+
+GUT ZU WISSEN
+- Sounds ersetzen das Minecraft-Geraeusch fuer alle (z. B. auch Treffer anderer Spieler).
+- Skies mit "SKYBOX": komplette Skybox-Bilder laufen nur mit der Mod Nuit (hast du).
+  OptiFine-Skyboxen brauchen zusaetzlich "Nuit Interop". Ohne die Mods aendern sich
+  nur Sonne, Mond, Wolken und End-Himmel.
+- "Standard" = keine Aenderung durch Para Styles (deine normalen Packs gelten).
+- Packs mit eigenen 3D-Modellen (z. B. 3D-Totems) werden mitkopiert, Kachel zeigt "3D".
+- Das Pack "ParasStyles" nicht von Hand aendern - es wird bei "Anwenden" neu gebaut.
+- Scan-Ergebnis: config/paras_styles_scan.json, Einstellungen: config/paras_styles.json
+
+UNGETESTET
+- Nicht im echten Minecraft getestet. Scanner und 3D-Vorschau wurden mit echten
+  Texture-Pack-Dateien getestet (ausserhalb von Minecraft).
+- Falls die Vorschau als Textur nicht klappt, zeichnet die Mod sie automatisch Pixel
+  fuer Pixel (etwas langsamer). Im Log steht dann "Vorschau-Texturen nicht moeglich".
+
+GITHUB
+Eigenes Repository verwenden (nicht das von Paras Zockhilfe)!
+Artifact heisst: paras-styles-jar  ->  paras-styles-26.2-1.7.2.jar

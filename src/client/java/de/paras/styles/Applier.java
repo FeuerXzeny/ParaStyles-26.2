@@ -33,7 +33,6 @@ public final class Applier {
 	public static volatile boolean busy;
 
 	public static void applyAsync(Runnable after) {
-		if (!de.paras.styles.license.Gate.allowed()) { StyleStore.status = "Para Styles ist nicht freigeschaltet"; return; }
 		if (busy) return;
 		busy = true;
 		StyleStore.status = "Baue ParasStyles-Pack ...";

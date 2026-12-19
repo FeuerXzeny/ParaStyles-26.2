@@ -1,7 +1,6 @@
 package de.paras.styles;
 
 import de.paras.styles.core.Cats;
-import de.paras.styles.license.Gate;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.item.ItemStack;
 
@@ -15,7 +14,6 @@ public final class HandSize {
 	private static Map<String, String> itemToCat;
 
 	public static float scaleFor(ItemStack st) {
-		if (!Gate.allowed()) return 1f;
 		StyleConfig c = StyleConfig.get();
 		if (!c.handEnabled || st == null || st.isEmpty()) return 1f;
 		if (itemToCat == null) {
