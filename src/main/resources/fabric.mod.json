@@ -1,21 +1,15 @@
 {
 	"schemaVersion": 1,
-	"id": "parasstyles",
+	"id": "parasadmin",
 	"version": "${version}",
-	"name": "Para Styles",
-	"description": "Texturen aus deinen Texture Packs einzeln auswaehlen und kombinieren. Oeffnen mit O.",
+	"name": "Para Admin",
+	"description": "Verwaltung fuer Para Styles: Wer darf die Mod nutzen, wer ist online. Oeffnen mit U.",
 	"authors": ["Para"],
 	"license": "All-Rights-Reserved",
 	"environment": "client",
 	"entrypoints": {
-		"client": ["de.paras.styles.StylesClient"]
+		"client": ["de.paras.admin.AdminClient"]
 	},
-	"mixins": [
-		{
-			"config": "parasstyles.client.mixins.json",
-			"environment": "client"
-		}
-	],
 	"depends": {
 		"fabricloader": ">=0.18.4",
 		"minecraft": "~26.2",

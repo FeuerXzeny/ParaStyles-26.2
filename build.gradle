@@ -3,14 +3,14 @@ plugins {
 }
 
 base {
-	archivesName = "paras-styles-26.2"
+	archivesName = "para-admin-26.2"
 }
 
 loom {
 	splitEnvironmentSourceSets()
 
 	mods {
-		"parasstyles" {
+		"parasadmin" {
 			sourceSet sourceSets.main
 			sourceSet sourceSets.client
 		}

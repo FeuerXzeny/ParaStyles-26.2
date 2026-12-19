@@ -9,4 +9,4 @@ pluginManagement {
 	}
 }
 
-rootProject.name = 'paras-styles'
+rootProject.name = 'para-admin'
