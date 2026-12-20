@@ -1,4 +1,10 @@
-PARA STYLES v1.7.5 - Minecraft 26.2
+PARA STYLES v1.7.6 - Minecraft 26.2
+
+NEU IN v1.7.6
+- Painter: Bemalte Bilder bleiben erhalten, wenn man zum naechsten Bild weiterklickt (z. B. die 10 Stufen der
+  Abbau-Animation, Crystal + Strahl, Anchor-Seiten ...) oder die Kategorie wechselt. Neben dem Bildnamen
+  steht "●", wenn es bemalt ist, und "BILD · 3 bemalt" zaehlt mit. "Als Style speichern" legt ALLE bemalten
+  Bilder der Kategorie in EINEM Style ab (Loeschen entfernt auch alle).
 
 NEU IN v1.7.5
 - Neuer Reiter ITEMS -> "Schilde": Schild-Texturen aus Packs waehlen (Entity-Textur im neuen und alten Pfad,
@@ -142,4 +148,4 @@ UNGETESTET
 
 GITHUB
 Eigenes Repository verwenden (nicht das von Paras Zockhilfe)!
-Artifact heisst: paras-styles-jar  ->  paras-styles-26.2-1.7.5.jar
+Artifact heisst: paras-styles-jar  ->  paras-styles-26.2-1.7.6.jar

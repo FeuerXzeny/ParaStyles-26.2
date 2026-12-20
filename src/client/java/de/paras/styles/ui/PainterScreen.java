@@ -24,6 +24,9 @@ import net.minecraft.world.item.ItemStack;
 import java.awt.Color;
 import java.awt.image.BufferedImage;
 import java.util.ArrayDeque;
+import java.util.Arrays;
+import java.util.LinkedHashMap;
+import java.util.Map;
 import java.util.ArrayList;
 import java.util.Deque;
 import java.util.LinkedHashSet;
@@ -50,6 +53,10 @@ public class PainterScreen extends Screen {
 	private int[] px, orig;
 	private final Deque<int[]> undo = new ArrayDeque<>(), redo = new ArrayDeque<>();
 	private String problem; // warum gerade nicht gemalt werden kann
+
+	/** Schon bemalte Bilder: bleiben erhalten, wenn man zum naechsten Bild oder Item weiterklickt. Schluessel: Kategorie|Pfad. */
+	private static final class Work { int w, h, tpl; int[] px, orig; Deque<int[]> undo, redo; }
+	private final Map<String, Work> work = new LinkedHashMap<>();
 
 	// Werkzeuge
 	private static final String[] TOOL_ICON = {"✎", "⌫", "◉", "▧", "╱", "✥"};
@@ -148,6 +155,7 @@ public class PainterScreen extends Screen {
 
 	// ------------------------------------------------------------ Laden
 	private void selectItem(int i) {
+		stash();
 		itemIdx = i;
 		String key = items.get(i);
 		textures = Painted.textures(key, StyleStore.forKey(key));
@@ -173,6 +181,44 @@ public class PainterScreen extends Screen {
 		}
 		if (tplData.isEmpty()) { problem = "Keine Vorlage gefunden"; return; }
 		loadTemplate();
+		Work w = work.get(key + "|" + path); // schon bemalt? dann genau das wiederherstellen
+		if (w != null) {
+			iw = w.w; ih = w.h;
+			px = w.px.clone(); orig = w.orig.clone();
+			tplIdx = Math.max(0, Math.min(w.tpl, tplNames.size() - 1));
+			undo.clear(); undo.addAll(w.undo);
+			redo.clear(); redo.addAll(w.redo);
+			problem = null;
+			fitView();
+		}
+	}
+
+	/** Das aktuelle Bild merken (falls bemalt), bevor man zu etwas anderem wechselt. */
+	private void stash() {
+		if (px == null || orig == null || items.isEmpty() || textures.isEmpty()) return;
+		String k = items.get(itemIdx) + "|" + textures.get(texIdx);
+		if (Arrays.equals(px, orig)) { work.remove(k); return; }
+		Work w = new Work();
+		w.w = iw; w.h = ih; w.tpl = tplIdx;
+		w.px = px.clone(); w.orig = orig.clone();
+		w.undo = new ArrayDeque<>(undo); w.redo = new ArrayDeque<>(redo);
+		work.put(k, w);
+	}
+
+	/** Wie viele Bilder dieser Kategorie sind schon bemalt? */
+	private int editedCount() {
+		if (items.isEmpty() || textures.isEmpty()) return 0;
+		String pre = items.get(itemIdx) + "|", cur = pre + textures.get(texIdx);
+		int n = 0;
+		for (String k : work.keySet()) if (k.startsWith(pre) && !k.equals(cur)) n++;
+		if (px != null && orig != null && !Arrays.equals(px, orig)) n++;
+		return n;
+	}
+
+	private static BufferedImage toImage(int[] p, int w, int h) {
+		BufferedImage img = new BufferedImage(w, h, BufferedImage.TYPE_INT_ARGB);
+		for (int y = 0; y < h; y++) for (int x = 0; x < w; x++) img.setRGB(x, y, p[y * w + x]);
+		return img;
 	}
 
 	private void loadTemplate() {
@@ -300,17 +346,27 @@ public class PainterScreen extends Screen {
 	private void save() {
 		if (px == null) return;
 		try {
-			BufferedImage img = new BufferedImage(iw, ih, BufferedImage.TYPE_INT_ARGB);
-			for (int y = 0; y < ih; y++) for (int x = 0; x < iw; x++) img.setRGB(x, y, px[y * iw + x]);
-			String key = items.get(itemIdx);
-			boolean useSym = sym && symOk();
-			String name = Painted.save(key, StylesScreen.catName(key), textures.get(texIdx), img, useSym);
+			stash();
+			String key = items.get(itemIdx), pre = key + "|", cur = pre + textures.get(texIdx);
+			List<String> paths = new ArrayList<>();
+			List<BufferedImage> imgs = new ArrayList<>();
+			// Hauptbild = das aktuelle (wenn bemalt), danach alle anderen bemalten Bilder dieser Kategorie
+			Work cw = work.get(cur);
+			if (cw != null) { paths.add(textures.get(texIdx)); imgs.add(toImage(cw.px, cw.w, cw.h)); }
+			for (Map.Entry<String, Work> e : work.entrySet()) {
+				if (!e.getKey().startsWith(pre) || e.getKey().equals(cur)) continue;
+				paths.add(e.getKey().substring(pre.length()));
+				imgs.add(toImage(e.getValue().px, e.getValue().w, e.getValue().h));
+			}
+			if (paths.isEmpty()) { paths.add(textures.get(texIdx)); imgs.add(toImage(px, iw, ih)); } // nichts bemalt: aktuelles Bild wie bisher
+			boolean useSym = sym && HandFix.eligible(paths.get(0));
+			String name = Painted.save(key, StylesScreen.catName(key), paths, imgs, useSym);
 			StyleStore.refreshOwn(key);
 			for (PackScanner.Style st : StyleStore.forKey(key))
 				if ((Painted.PREFIX + name).equals(st.pack)) { StyleConfig.get().chosen.put(key, st.id()); break; }
 			StyleConfig.save();
 			StylesClient.dirty = true;
-			toast("Gespeichert als „" + name + "“" + (useSym ? " (3D)" : "") + " und ausgewählt – Anwenden drücken");
+			toast("Gespeichert als „" + name + "“" + (paths.size() > 1 ? " (" + paths.size() + " Bilder)" : "") + (useSym ? " (3D)" : "") + " und ausgewählt – Anwenden drücken");
 		} catch (Exception e) {
 			toast("Speichern fehlgeschlagen: " + e.getMessage());
 		}
@@ -373,8 +429,10 @@ public class PainterScreen extends Screen {
 		}
 		int by = areaY() + areaH() - 62;
 		if (textures.size() > 1) {
-			Ui.text(g, font, "BILD", x, by, Theme.accent());
+			int ed = editedCount();
+			Ui.text(g, font, "BILD" + (ed > 0 ? " · " + ed + " bemalt" : ""), x, by, Theme.accent());
 			String t = textures.get(texIdx); t = t.substring(t.lastIndexOf('/') + 1).replace(".png", "");
+			if (px != null && orig != null && !Arrays.equals(px, orig)) t = "● " + t;
 			arrowBox(g, mx, my, x, by + 10, t);
 		}
 		if (!tplNames.isEmpty()) {
@@ -596,6 +654,7 @@ public class PainterScreen extends Screen {
 		}
 		int by = areaY() + areaH() - 62;
 		if (textures.size() > 1 && Ui.inside(mx, my, lx, by + 10, LEFT, 16)) {
+			stash();
 			texIdx = Math.floorMod(texIdx + (mx < lx + LEFT / 2 ? -1 : 1), textures.size());
 			selectTexture(); return true;
 		}

@@ -46,6 +46,8 @@ public final class PackScanner {
 		public transient String paintedFile;
 		/** Nur bei gemalten Items: "3D anwenden" - links gespiegeltes Modell, damit beide Haende gleich aussehen. */
 		public transient boolean sym;
+		/** Nur bei gemalten Styles mit mehreren Bildern (z. B. Abbau-Animation): weitere {Texturpfad, Datei}. */
+		public transient java.util.List<String[]> paintedExtra;
 
 		public String id() { return pack + "|" + Long.toHexString(hash); }
 	}

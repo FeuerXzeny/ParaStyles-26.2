@@ -128,6 +128,10 @@ public final class Builtins {
 		if (st.paintedFile != null) {
 			BufferedImage img = Painted.image(st);
 			if (img != null) m.put(st.preview, img);
+			if (st.paintedExtra != null) for (String[] e : st.paintedExtra) {
+				BufferedImage x = Painted.read(e[1]);
+				if (x != null) m.put(e[0], x);
+			}
 			return m;
 		}
 		if (!st.key.equals("sky")) return m;

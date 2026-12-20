@@ -69,7 +69,20 @@ public final class Painted {
 					st.paintedFile = p.toString();
 					st.sym = Files.exists(p.resolveSibling(name + ".sym")) && HandFix.eligible(st.preview);
 					if (st.sym) st.model = true; // Kachel zeigt das "3D"-Zeichen
-					st.hash = java.util.Arrays.hashCode(Files.readAllBytes(p)) & 0xFFFFFFFFL;
+					long h = java.util.Arrays.hashCode(Files.readAllBytes(p)) & 0xFFFFFFFFL;
+					Path ex = p.resolveSibling(name + ".extra"); // weitere Bilder desselben Styles
+					if (Files.exists(ex)) {
+						st.paintedExtra = new ArrayList<>();
+						for (String line : Files.readAllLines(ex, StandardCharsets.UTF_8)) {
+							String[] a = line.split("\t", 2);
+							if (a.length != 2) continue;
+							Path xf = p.resolveSibling(name + ".x" + a[0] + ".png");
+							if (!Files.exists(xf)) continue;
+							st.paintedExtra.add(new String[]{a[1], xf.toString()});
+							h = (h * 31 + java.util.Arrays.hashCode(Files.readAllBytes(xf))) & 0xFFFFFFFFL;
+						}
+					}
+					st.hash = h;
 					l.add(st);
 				} catch (IOException ignored) {
 				}
@@ -103,9 +116,20 @@ public final class Painted {
 			boolean ok = Files.deleteIfExists(p);
 			Files.deleteIfExists(p.resolveSibling(n + ".path"));
 			Files.deleteIfExists(p.resolveSibling(n + ".sym"));
+			Files.deleteIfExists(p.resolveSibling(n + ".extra"));
+			if (st.paintedExtra != null) for (String[] e : st.paintedExtra) Files.deleteIfExists(Path.of(e[1]));
 			return ok;
 		} catch (IOException e) {
 			return false;
+		}
+	}
+
+	/** Bild einer Datei lesen (null bei Fehler). */
+	public static BufferedImage read(String file) {
+		try {
+			return ImageIO.read(Path.of(file).toFile());
+		} catch (IOException e) {
+			return null;
 		}
 	}
 
@@ -115,6 +139,21 @@ public final class Painted {
 		} catch (IOException e) {
 			return null;
 		}
+	}
+
+	/** Mehrere Bilder in EINEM Style (erstes = Hauptbild): z. B. alle Stufen einer Abbau-Animation. */
+	public static String save(String key, String label, List<String> paths, List<BufferedImage> imgs, boolean sym) throws IOException {
+		String name = save(key, label, paths.get(0), imgs.get(0), sym);
+		if (paths.size() > 1) {
+			Path d = dir.resolve(folder(key));
+			StringBuilder sb = new StringBuilder();
+			for (int i = 1; i < paths.size(); i++) {
+				ImageIO.write(imgs.get(i), "png", d.resolve(name + ".x" + i + ".png").toFile());
+				sb.append(i).append('\t').append(paths.get(i)).append('\n');
+			}
+			Files.writeString(d.resolve(name + ".extra"), sb.toString(), StandardCharsets.UTF_8);
+		}
+		return name;
 	}
 
 	/** Speichert eine gemalte Textur als "Mein &lt;label&gt; N" und gibt den Namen zurück. */
