@@ -67,6 +67,8 @@ public final class Painted {
 					st.preview = Files.readString(side, StandardCharsets.UTF_8).trim();
 					st.builtin = true;
 					st.paintedFile = p.toString();
+					st.sym = Files.exists(p.resolveSibling(name + ".sym")) && HandFix.eligible(st.preview);
+					if (st.sym) st.model = true; // Kachel zeigt das "3D"-Zeichen
 					st.hash = java.util.Arrays.hashCode(Files.readAllBytes(p)) & 0xFFFFFFFFL;
 					l.add(st);
 				} catch (IOException ignored) {
@@ -85,9 +87,26 @@ public final class Painted {
 			case GUI: return "GUI";
 			case HUD: return "HUD";
 			case BLOCK: return "BLOCK";
+			case SHIELD: return path.contains("entity/shield") ? "SHIELD" : "ITEM";
 			default: break;
 		}
 		return path.contains("/textures/block/") ? "BLOCK" : "ITEM";
+	}
+
+	/** Loescht einen selbst gemalten Style (Bild + Zusatzdateien). */
+	public static boolean delete(PackScanner.Style st) {
+		if (st == null || st.paintedFile == null) return false;
+		try {
+			Path p = Path.of(st.paintedFile);
+			String n = p.getFileName().toString();
+			n = n.substring(0, n.length() - 4);
+			boolean ok = Files.deleteIfExists(p);
+			Files.deleteIfExists(p.resolveSibling(n + ".path"));
+			Files.deleteIfExists(p.resolveSibling(n + ".sym"));
+			return ok;
+		} catch (IOException e) {
+			return false;
+		}
 	}
 
 	public static BufferedImage image(PackScanner.Style st) {
@@ -100,6 +119,11 @@ public final class Painted {
 
 	/** Speichert eine gemalte Textur als "Mein &lt;label&gt; N" und gibt den Namen zurück. */
 	public static String save(String key, String label, String texPath, BufferedImage img) throws IOException {
+		return save(key, label, texPath, img, false);
+	}
+
+	/** sym = "3D anwenden": beide Haende gleich (siehe HandFix). */
+	public static String save(String key, String label, String texPath, BufferedImage img, boolean sym) throws IOException {
 		Path d = dir.resolve(folder(key));
 		Files.createDirectories(d);
 		String l = label.replaceAll("[^A-Za-z0-9ÄÖÜäöüß _-]", "").trim();
@@ -111,6 +135,7 @@ public final class Painted {
 		String name = base + " " + n;
 		ImageIO.write(img, "png", d.resolve(name + ".png").toFile());
 		Files.writeString(d.resolve(name + ".path"), texPath, StandardCharsets.UTF_8);
+		if (sym && HandFix.eligible(texPath)) Files.writeString(d.resolve(name + ".sym"), "1", StandardCharsets.UTF_8);
 		return name;
 	}
 }

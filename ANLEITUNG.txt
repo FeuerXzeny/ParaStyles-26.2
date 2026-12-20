@@ -1,4 +1,14 @@
-PARA STYLES v1.7.3 - Minecraft 26.2
+PARA STYLES v1.7.5 - Minecraft 26.2
+
+NEU IN v1.7.5
+- Neuer Reiter ITEMS -> "Schilde": Schild-Texturen aus Packs waehlen (Entity-Textur im neuen und alten Pfad,
+  Schild-Bild im Inventar, Banner-Muster auf dem Schild, eigene Schild-Modelle). Die Kachel zeigt die Vorderseite
+  des Schilds. Auch "Groesse in der Hand" gilt fuer das Schild.
+
+NEU IN v1.7.4
+- Eigene (gemalte) Styles loeschen: Maus auf die Kachel -> oben links erscheint ein "x". Klick = Nachfrage ("?"),
+  nochmal klicken = endgueltig weg. War der Style ausgewaehlt, geht der Reiter zurueck auf Standard
+  (danach "Anwenden"). Packs aus dem resourcepacks-Ordner werden nie angefasst.
 
 NEU IN v1.7.3
 - Painter: Schalter "3D anwenden" (rechts unter den Farben, nur bei einfachen Items wie dem Totem).
@@ -132,4 +142,4 @@ UNGETESTET
 
 GITHUB
 Eigenes Repository verwenden (nicht das von Paras Zockhilfe)!
-Artifact heisst: paras-styles-jar  ->  paras-styles-26.2-1.7.3.jar
+Artifact heisst: paras-styles-jar  ->  paras-styles-26.2-1.7.5.jar

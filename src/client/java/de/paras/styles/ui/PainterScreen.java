@@ -9,6 +9,7 @@ import de.paras.styles.core.Builtins;
 import de.paras.styles.core.PackScanner;
 import de.paras.styles.core.PackSource;
 import de.paras.styles.core.Painted;
+import de.paras.styles.core.HandFix;
 import de.paras.styles.core.Preview3D;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.EditBox;
@@ -55,6 +56,8 @@ public class PainterScreen extends Screen {
 	private static final String[] TOOL_NAME = {"Stift", "Radierer", "Pipette", "Füllen", "Linie", "Verschieben (auch Mittelklick / Leertaste)"};
 	private int tool, brush = 1;
 	private boolean mirror;
+	/** "3D anwenden": Item sieht in beiden Haenden gleich aus (nur bei einfachen Items). */
+	private boolean sym;
 
 	// Farbe
 	private float hue = 0.92f, sat = 0.53f, val = 0.96f;
@@ -300,13 +303,14 @@ public class PainterScreen extends Screen {
 			BufferedImage img = new BufferedImage(iw, ih, BufferedImage.TYPE_INT_ARGB);
 			for (int y = 0; y < ih; y++) for (int x = 0; x < iw; x++) img.setRGB(x, y, px[y * iw + x]);
 			String key = items.get(itemIdx);
-			String name = Painted.save(key, StylesScreen.catName(key), textures.get(texIdx), img);
+			boolean useSym = sym && symOk();
+			String name = Painted.save(key, StylesScreen.catName(key), textures.get(texIdx), img, useSym);
 			StyleStore.refreshOwn(key);
 			for (PackScanner.Style st : StyleStore.forKey(key))
 				if ((Painted.PREFIX + name).equals(st.pack)) { StyleConfig.get().chosen.put(key, st.id()); break; }
 			StyleConfig.save();
 			StylesClient.dirty = true;
-			toast("Gespeichert als „" + name + "“ und ausgewählt – Anwenden drücken");
+			toast("Gespeichert als „" + name + "“" + (useSym ? " (3D)" : "") + " und ausgewählt – Anwenden drücken");
 		} catch (Exception e) {
 			toast("Speichern fehlgeschlagen: " + e.getMessage());
 		}
@@ -512,7 +516,23 @@ public class PainterScreen extends Screen {
 		swatches(g, mx, my, recent, x, ry + 10);
 		Ui.text(g, font, "Aus dem Item", x, ry + 40, Theme.MUTED);
 		swatches(g, mx, my, itemColors, x, ry + 50);
+		// 3D anwenden (beide Haende gleich)
+		if (symVisible()) {
+			int sy2 = symY();
+			boolean sh = Ui.inside(mx, my, x, sy2, RIGHT, 24);
+			Ui.framed(g, x, sy2 + 1, 10, 10, sym ? Theme.accent() : 0xFF121826, sh ? Theme.accent() : 0x80FFFFFF);
+			if (sym) g.fill(x + 3, sy2 + 4, x + 7, sy2 + 8, 0xFF0B0F1A);
+			Ui.text(g, font, "3D anwenden", x + 15, sy2 + 2, sym ? Theme.TEXT : Theme.MUTED);
+			Ui.text(g, font, "beide Hände gleich", x + 15, sy2 + 13, 0xFF64748B);
+		}
 	}
+
+	/** Ist das gerade bemalte Bild ein einfaches Item, bei dem "3D anwenden" geht? */
+	private boolean symOk() { return px != null && !textures.isEmpty() && HandFix.eligible(textures.get(texIdx)); }
+
+	private int symY() { return svY() + SV + 8 + 24 + 82; }
+
+	private boolean symVisible() { return symOk() && symY() + 26 < py0() + ph() - FOOT; }
 
 	private void swatches(GuiGraphicsExtractor g, int mx, int my, List<Integer> l, int x, int y) {
 		for (int i = 0; i < 10; i++) {
@@ -595,6 +615,7 @@ public class PainterScreen extends Screen {
 		if (Ui.inside(mx, my, svX() + SV + 20, svY(), 14, SV)) { drag = 4; pickAlpha(my); return true; }
 		int ry = svY() + SV + 8 + 24;
 		if (pickSwatch(mx, my, recent, rightX(), ry + 10) || pickSwatch(mx, my, itemColors, rightX(), ry + 50)) return true;
+		if (symVisible() && Ui.inside(mx, my, rightX(), symY(), RIGHT, 24)) { sym = !sym; return true; }
 		// Fußleiste
 		int fx = px0() + 8, fy = py0() + ph() - FOOT + 2;
 		if (Ui.inside(mx, my, fx, fy, 66, 20)) { if (!undo.isEmpty()) { redo.push(px.clone()); px = undo.pop(); } return true; }

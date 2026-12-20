@@ -7,6 +7,7 @@ import de.paras.styles.StyleStore;
 import de.paras.styles.StylesClient;
 import de.paras.styles.Theme;
 import de.paras.styles.core.Cats;
+import de.paras.styles.core.Painted;
 import de.paras.styles.core.PackScanner;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.EditBox;
@@ -39,6 +40,9 @@ public class StylesScreen extends Screen {
 	private boolean settings;   // Einstellungen offen?
 	private String cat;         // aktueller Reiter (Cat-ID oder "x:...")
 	private double sideScroll, gridScroll;
+	/** Eigene Styles loeschen: erster Klick fragt nach, zweiter loescht. */
+	private String delPending = "";
+	private long delUntil;
 	private boolean draggingHand;
 	private ControlList settingsList;
 	private boolean presets;    // Presets offen?
@@ -435,6 +439,13 @@ public class StylesScreen extends Screen {
 					Ui.text(g, font, tag, 0, 0, Theme.GOLD); g.pose().popMatrix();
 				}
 				if (hov) hoverName = s.pack;
+				if (s.paintedFile != null && hov) { // eigener (gemalter) Style: Loeschen-Knopf
+					boolean xh = Ui.inside(mx, my, cx + 2, cy + 2, 11, 11);
+					boolean pend = s.id().equals(delPending) && System.currentTimeMillis() < delUntil;
+					g.fill(cx + 2, cy + 2, cx + 13, cy + 13, pend ? 0xFFF87171 : (xh ? 0xE0DC2626 : 0xC0000000));
+					Ui.center(g, font, pend ? "?" : "×", cx + 7, cy + 3, pend ? 0xFF0B0F1A : 0xFFF87171);
+					if (xh) hoverName = pend ? "Nochmal klicken: endgültig löschen" : "Eigenen Style löschen";
+				}
 			}
 			if (sel) { // Haken oben rechts
 				g.fill(cx + t - 10, cy + t - 10, cx + t - 2, cy + t - 2, Theme.accent());
@@ -896,6 +907,22 @@ public class StylesScreen extends Screen {
 		StyleConfig.get().hand.put(cat, v);
 	}
 
+	private void deleteStyle(PackScanner.Style s) {
+		long now = System.currentTimeMillis();
+		if (!(s.id().equals(delPending) && now < delUntil)) { delPending = s.id(); delUntil = now + 3500; return; }
+		delPending = "";
+		if (Painted.delete(s)) {
+			StyleConfig c = StyleConfig.get();
+			if (s.id().equals(c.chosen.get(s.key))) c.chosen.remove(s.key);
+			StyleConfig.save();
+			StyleStore.refreshOwn(s.key);
+			StylesClient.dirty = true;
+			StyleStore.status = "Gelöscht: " + s.pack.substring(Painted.PREFIX.length());
+		} else {
+			StyleStore.status = "Löschen fehlgeschlagen";
+		}
+	}
+
 	private void select(PackScanner.Style s) {
 		StyleConfig c = StyleConfig.get();
 		if (s == null) c.chosen.remove(cat); else c.chosen.put(cat, s.id());
@@ -992,6 +1019,10 @@ public class StylesScreen extends Screen {
 			if (col < cols && inX < t && inY < t) {
 				int i = row * cols + col;
 				List<PackScanner.Style> list = gridEntries();
+				if (i > 0 && i - 1 < list.size() && list.get(i - 1).paintedFile != null && inX >= 2 && inX < 13 && inY >= 2 && inY < 13) {
+					deleteStyle(list.get(i - 1));
+					return true;
+				}
 				if (i == 0) select(null);
 				else if (i - 1 < list.size()) select(list.get(i - 1));
 				else return true;

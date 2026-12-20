@@ -47,7 +47,7 @@ public final class StyleStore {
 	public static final int PREVIEW = 96;
 
 	public static Path packsDir() { return FabricLoader.getInstance().getGameDir().resolve("resourcepacks"); }
-	private static Path cacheFile() { return FabricLoader.getInstance().getConfigDir().resolve("paras_styles_scan_v7.json"); }
+	private static Path cacheFile() { return FabricLoader.getInstance().getConfigDir().resolve("paras_styles_scan_v8.json"); }
 
 	public static void load() {
 		try {

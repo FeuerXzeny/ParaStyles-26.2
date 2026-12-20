@@ -7,7 +7,7 @@ import java.util.List;
 public final class Cats {
 	private Cats() {}
 
-	public enum Kind { CRYSTAL, ANCHOR, BLOCK, ITEM, GLINT, SKY, SOUND, HUD, GUI, DESTROY }
+	public enum Kind { CRYSTAL, ANCHOR, BLOCK, ITEM, GLINT, SKY, SOUND, HUD, GUI, DESTROY, SHIELD }
 
 	/**
 	 * @param files  Texturen relativ zu assets/minecraft/ (die erste vorhandene wird für die Vorschau genutzt)
@@ -58,6 +58,12 @@ public final class Cats {
 					List.of(T + "item/wind_charge.png", T + "entity/projectiles/wind_charge.png"), List.of("wind_charge"), List.of("minecraft:wind_charge")),
 			new Cat("maces", "Maces", "minecraft:mace", Kind.ITEM,
 					List.of(T + "item/mace.png"), List.of("mace"), List.of("minecraft:mace")),
+			// Schild: Entity-Texturen (neuer + alter Pfad), Item-Bilder und Modelle. Banner-Muster (entity/shield/*) kommen beim Scan dazu.
+			new Cat("shield", "Schilde", "minecraft:shield", Kind.SHIELD,
+					List.of(T + "entity/shield/shield_base_nopattern.png", T + "entity/shield/shield_base.png",
+							T + "entity/shield_base_nopattern.png", T + "entity/shield_base.png",
+							T + "item/shield.png", T + "item/shield_blocking.png"),
+					List.of("shield", "shield_blocking"), List.of("minecraft:shield")),
 			new Cat("fire", "Feuer", "minecraft:flint_and_steel", Kind.ITEM,
 					List.of(T + "block/fire_0.png", T + "block/fire_1.png", T + "block/soul_fire_0.png", T + "block/soul_fire_1.png"),
 					FIRE_MODELS, List.of()),

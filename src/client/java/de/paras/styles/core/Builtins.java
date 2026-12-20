@@ -160,6 +160,7 @@ public final class Builtins {
 			return m;
 		}
 		for (Map.Entry<String, BufferedImage> e : images(st).entrySet()) m.put(e.getKey(), png(e.getValue()));
+		if (st.paintedFile != null && st.sym) m.putAll(HandFix.files(st.preview, Painted.image(st)));
 		return m;
 	}
 

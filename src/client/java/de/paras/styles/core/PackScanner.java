@@ -44,6 +44,8 @@ public final class PackScanner {
 		public float pitch = 1f;
 		/** Nur bei selbst gemalten Items (Item Painter): Datei auf der Festplatte. Wird nicht im Scan-Cache gespeichert. */
 		public transient String paintedFile;
+		/** Nur bei gemalten Items: "3D anwenden" - links gespiegeltes Modell, damit beide Haende gleich aussehen. */
+		public transient boolean sym;
 
 		public String id() { return pack + "|" + Long.toHexString(hash); }
 	}
@@ -170,6 +172,17 @@ public final class PackScanner {
 					}
 				}
 				if (box != null) st.preview = box;
+			}
+			// Schild: alle Banner-Muster-Bilder (entity/shield/...) gehoeren dazu
+			if (cat.id().equals("shield")) {
+				for (String f : src.files()) {
+					if (f.startsWith(MC + "textures/entity/shield/") && (f.endsWith(".png") || f.endsWith(".png.mcmeta"))) {
+						files.add(f);
+						if (st.preview == null && f.endsWith(".png")) st.preview = f;
+					}
+				}
+				// ohne Entity-Textur (nur Item-Bild/Modell) als normales Item zeigen
+				if (st.preview != null && !st.preview.contains("entity/")) st.kind = Cats.Kind.ITEM.name();
 			}
 			// Crystals: ohne Entity-Textur nur das Item als Vorschau
 			if (cat.kind() == Cats.Kind.CRYSTAL && st.preview != null && !st.preview.contains("entity/")) st.kind = Cats.Kind.ITEM.name();

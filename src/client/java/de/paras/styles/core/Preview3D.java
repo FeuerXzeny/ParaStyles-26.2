@@ -198,6 +198,7 @@ public final class Preview3D {
 			}
 			case "BLOCK" -> { Img i = new Img(main); yield block(i, i, i, size); }
 			case "GLINT" -> glint(new Img(main), size);
+			case "SHIELD" -> shield(new Img(main), size);
 			case "SKY" -> skySet(preview, tex, size);
 			default -> item(new Img(main), size);
 		};
@@ -277,6 +278,31 @@ public final class Preview3D {
 	}
 
 	/** Item: Sprite groß, mit leichter Tiefe (dunkler Versatz dahinter). */
+	/** Schild: die Vorderseite (12x22 Teile) aus dem 64x64-Bild ausschneiden und gross zeigen. */
+	private static int[] shield(Img t, int size) {
+		int[] out = new int[size * size];
+		double k = t.w / 64.0;                 // falls das Bild groesser ist (HD)
+		double u0 = 1 * k, v0 = 1 * k, uw = 12 * k, vh = 22 * k;
+		int hgt = (int) (size * 0.86), wid = (int) Math.round(hgt * 12.0 / 22.0);
+		int ox0 = (size - wid) / 2, oy0 = (size - hgt) / 2, depth = Math.max(1, size / 24);
+		for (int pass = 0; pass < 2; pass++) {
+			int off = pass == 0 ? depth : 0;
+			for (int y = 0; y < hgt; y++) for (int x = 0; x < wid; x++) {
+				int c = t.at(u0 + (x + 0.5) * uw / wid, v0 + (y + 0.5) * vh / hgt);
+				if (((c >>> 24) & 255) < 20) continue;
+				int px = ox0 + x + off, py = oy0 + y + off;
+				if (px >= size || py >= size) continue;
+				if (pass == 0) {
+					int r = ((c >> 16) & 255) / 3, g = ((c >> 8) & 255) / 3, b = (c & 255) / 3;
+					out[py * size + px] = 0xC0000000 | (r << 16) | (g << 8) | b;
+				} else {
+					out[py * size + px] = c | 0xFF000000;
+				}
+			}
+		}
+		return out;
+	}
+
 	private static int[] item(Img t, int size) {
 		int[] out = new int[size * size];
 		int pad = Math.max(2, size / 10), area = size - pad * 2;
