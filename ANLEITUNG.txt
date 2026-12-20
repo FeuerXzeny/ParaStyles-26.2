@@ -1,4 +1,10 @@
-PARA STYLES v1.7.2 - Minecraft 26.2
+PARA STYLES v1.7.3 - Minecraft 26.2
+
+NEU IN v1.7.3
+- Painter: Schalter "3D anwenden" (rechts unter den Farben, nur bei einfachen Items wie dem Totem).
+  Ein Item mit Zipfel/Muster (z. B. Weihnachtsmuetze) sieht dann in BEIDEN Haenden gleich aus: Minecraft zeigt
+  das Item in der linken Hand gespiegelt, deshalb bekommt es fuer die linke Hand ein gespiegeltes Bild.
+  Gespeicherte Styles mit Schalter zeigen auf der Kachel das "3D"-Zeichen. Danach "Anwenden" druecken.
 
 NEU IN v1.7.2
 - Die Key-Abfrage ist wieder entfernt: Die Mod startet ohne Key-Fenster und ohne Server.
@@ -126,4 +132,4 @@ UNGETESTET
 
 GITHUB
 Eigenes Repository verwenden (nicht das von Paras Zockhilfe)!
-Artifact heisst: paras-styles-jar  ->  paras-styles-26.2-1.7.2.jar
+Artifact heisst: paras-styles-jar  ->  paras-styles-26.2-1.7.3.jar
