@@ -7,18 +7,9 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 public final class Ui {
 	private Ui() {}
 
-	/** Senkrechter Farbverlauf (in schmalen Streifen gezeichnet). */
+	/** Senkrechter Farbverlauf. */
 	public static void gradient(GuiGraphicsExtractor g, int x1, int y1, int x2, int y2, int top, int bottom) {
-		int h = Math.max(1, y2 - y1);
-		int step = 4;
-		for (int y = 0; y < h; y += step) {
-			float f = (y + step / 2f) / h;
-			int a = (int) (((top >>> 24) & 255) * (1 - f) + ((bottom >>> 24) & 255) * f);
-			int r = (int) (((top >> 16) & 255) * (1 - f) + ((bottom >> 16) & 255) * f);
-			int gg = (int) (((top >> 8) & 255) * (1 - f) + ((bottom >> 8) & 255) * f);
-			int b = (int) ((top & 255) * (1 - f) + (bottom & 255) * f);
-			g.fill(x1, y1 + y, x2, Math.min(y2, y1 + y + step), (a << 24) | (r << 16) | (gg << 8) | b);
-		}
+		g.fillGradient(x1, y1, x2, y2, top, bottom);
 	}
 
 	public static boolean inside(double mx, double my, int x, int y, int w, int h) {

@@ -158,8 +158,19 @@ public class StylesScreen extends Screen {
 		return key.startsWith("x:") || (Cats.byId(key) != null && !Cats.byId(key).items().isEmpty());
 	}
 
-	/** Einträge der Seitenleiste; "#..." = Überschrift. */
+	private List<String> sideCache, sideKeys;
+	private String sideFor;
+
+	/** Einträge der Seitenleiste; "#..." = Überschrift. Nur neu bauen, wenn sich Suche, Reiter oder Scan ändern. */
 	private List<String> sideEntries() {
+		if (tab == 2) return buildSide(); // Favoriten: kurz und änderbar
+		List<String> keys = StyleStore.extraKeys();
+		String k = tab + "|" + query;
+		if (sideCache == null || sideKeys != keys || !k.equals(sideFor)) { sideCache = buildSide(); sideKeys = keys; sideFor = k; }
+		return sideCache;
+	}
+
+	private List<String> buildSide() {
 		List<String> l = new ArrayList<>();
 		String q = query.toLowerCase(Locale.ROOT).trim();
 		if (tab == 0) {
@@ -198,6 +209,7 @@ public class StylesScreen extends Screen {
 	@Override
 	public void extractRenderState(GuiGraphicsExtractor g, int mx, int my, float delta) {
 		StyleConfig c = StyleConfig.get();
+		uploads = 4;
 		backdrop(g);
 		int x = px(), y = py(), w = pw(), h = ph();
 		Ui.round(g, x - 1, y - 1, w + 2, h + 2, Theme.accentA(90));
@@ -219,6 +231,22 @@ public class StylesScreen extends Screen {
 		footer(g, mx, my);
 		super.extractRenderState(g, mx, my, delta);
 	}
+
+	/** Gekürzte Namen merken: Textbreiten in jedem Bild neu zu messen ist teuer. */
+	private final Map<String, String> fitted = new HashMap<>();
+
+	private String fit(String name, int maxW) {
+		String k = maxW + "|" + name, r = fitted.get(k);
+		if (r != null) return r;
+		if (fitted.size() > 3000) fitted.clear();
+		r = name.replaceAll("(?i)\\.zip$", "");
+		while (font.width(r) > maxW && r.length() > 2) r = r.substring(0, r.length() - 2) + ".";
+		fitted.put(k, r);
+		return r;
+	}
+
+	/** So viele Vorschauen dürfen in diesem Bild noch hochgeladen werden (sonst ruckelt es beim Scrollen). */
+	private int uploads;
 
 	private void backdrop(GuiGraphicsExtractor g) {
 		StyleConfig c = StyleConfig.get();
@@ -248,7 +276,7 @@ public class StylesScreen extends Screen {
 				default -> { // Regen: schräge Streifen
 					double yy = (sy + t * (0.0004 + (i % 5) * 0.00008)) % 1.0;
 					int px = (int) (sx * width), py = (int) (yy * height);
-					for (int k = 0; k < 6; k++) g.fill(px - k / 3, py + k * 2, px - k / 3 + 1, py + k * 2 + 2, Ui.argb(0xBFD7FF, a - k * 3));
+					g.fillGradient(px, py, px + 1, py + 12, Ui.argb(0xBFD7FF, a), Ui.argb(0xBFD7FF, a - 15));
 				}
 			}
 		}
@@ -338,7 +366,7 @@ public class StylesScreen extends Screen {
 			String cnt = String.valueOf(n);
 			boolean fav = StyleConfig.get().favorites.contains(k);
 			int maxW = w - 26 - font.width(cnt) - 18;
-			while (font.width(name) > maxW && name.length() > 2) name = name.substring(0, name.length() - 2) + ".";
+			name = fit(name, maxW);
 			Ui.text(g, font, name, x + 24, ry + 6, sel ? Theme.TEXT : 0xFFCBD5E1);
 			Ui.right(g, font, cnt, x + w - 16, ry + 6, n == 0 ? 0xFF475569 : Theme.MUTED);
 			// Stern: Favorit an/aus (leer nur beim Drüberfahren sichtbar)
@@ -455,12 +483,12 @@ public class StylesScreen extends Screen {
 				g.fill(cx + t - 5, cy + t - 8, cx + t - 4, cy + t - 6, 0xFF0B0F1A);
 			}
 			if (c.packNames) {
-				String name = s == null ? "Standard" : s.pack.replaceAll("(?i)\\.zip$", "");
+				String name = s == null ? "Standard" : s.pack;
 				g.pose().pushMatrix();
 				g.pose().translate(cx + t / 2f, cy + t + 2);
 				g.pose().scale(0.75f);
 				int maxW = (int) (t / 0.75f);
-				while (font.width(name) > maxW && name.length() > 2) name = name.substring(0, name.length() - 2) + ".";
+				name = fit(name, maxW);
 				Ui.center(g, font, name, 0, 0, sel ? Theme.TEXT : Theme.MUTED);
 				g.pose().popMatrix();
 			}
@@ -560,28 +588,35 @@ public class StylesScreen extends Screen {
 
 	/** Vorschau zeichnen: als Textur (schnell) oder Pixel für Pixel (Notlösung). */
 	private void drawPreview(GuiGraphicsExtractor g, PackScanner.Style s, int x, int y, int size) {
-		int[] px = StyleStore.preview(s);
+		String key = StyleStore.previewKey(s);
 		int n = StyleStore.PREVIEW;
-		if (px == null) {
+		Identifier tex = PreviewTex.peek(key);
+		int[] px = tex != null ? null : StyleStore.preview(s);
+		if (tex == null && px != null && !PreviewTex.failed() && uploads > 0) {
+			uploads--;
+			tex = PreviewTex.get(key, px, n);
+			if (tex != null) StyleStore.release(key);
+		}
+		if (tex == null && (px == null || !PreviewTex.failed())) {
 			long t = System.currentTimeMillis() / 120 % 3;
 			Ui.center(g, font, t == 0 ? "." : t == 1 ? ".." : "...", x + size / 2, y + size / 2 - 4, Theme.MUTED);
 			return;
 		}
-		Identifier tex = PreviewTex.get(StyleStore.previewKey(s), px, n);
 		g.pose().pushMatrix();
 		g.pose().translate(x, y);
 		g.pose().scale(size / (float) n);
 		if (tex != null) {
 			g.blit(RenderPipelines.GUI_TEXTURED, tex, 0, 0, 0, 0, n, n, n, n);
 		} else {
-			// Notlösung: in halber Auflösung, gleiche Farben am Stück
-			for (int yy = 0; yy < n; yy += 2) {
+			// Notlösung (nur wenn Texturen gar nicht gehen): grob, gleiche Farben am Stück
+			final int q = 6;
+			for (int yy = 0; yy < n; yy += q) {
 				int start = -1, col = 0;
-				for (int xx = 0; xx <= n; xx += 2) {
-					int c = xx < n ? px[yy * n + xx] : 0;
+				for (int xx = 0; xx <= n; xx += q) {
+					int c = xx < n ? px[(yy + q / 2) * n + xx + q / 2] : 0;
 					if (((c >>> 24) & 255) < 16) c = 0;
 					if (c != col || xx == n) {
-						if (col != 0 && start >= 0) g.fill(start, yy, xx, yy + 2, col);
+						if (col != 0 && start >= 0) g.fill(start, yy, xx, yy + q, col);
 						col = c; start = xx;
 					}
 				}
@@ -633,6 +668,7 @@ public class StylesScreen extends Screen {
 	private int pcy0() { return py() + HEAD_H + 28; }
 	private int plh() { return py() + ph() - FOOT_H - 6 - pcy0(); }
 	private static final int CARD = 66;
+	private static final java.text.SimpleDateFormat DATE = new java.text.SimpleDateFormat("dd.MM. HH:mm");
 	private static final int EXPORT_W = 52 + 74 + 18 + 10;
 
 	private static boolean sameAs(StyleConfig.Preset p, StyleConfig c) {
@@ -766,7 +802,7 @@ public class StylesScreen extends Screen {
 				Ui.framed(g, ax, cy + 5, 34, 11, 0xFF14532D, Theme.GREEN);
 				Ui.center(g, font, "Aktiv", ax + 17, cy + 7, Theme.GREEN);
 			}
-			String date = new java.text.SimpleDateFormat("dd.MM. HH:mm").format(new java.util.Date(p.time));
+			String date = DATE.format(new java.util.Date(p.time));
 			Ui.text(g, font, p.chosen.size() + " Styles  ·  " + date, rx + 8, cy + 18, Theme.MUTED);
 			// Mini-Vorschauen
 			int btnW = 52 + 74 + 18 + 15;
