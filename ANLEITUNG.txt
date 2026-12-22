@@ -1,4 +1,7 @@
-PARA STYLES v1.7.9 - Minecraft 26.2
+PARA STYLES v1.7.10 - Minecraft 26.2
+
+NEU IN v1.7.10
+- Crystals drehen sich in der Vorschau nicht mehr, sie stehen jetzt still.
 
 NEU IN v1.7.9
 - Presets: Mit "Exportieren" wird ein Preset als fertiges Texture Pack (ZIP) gespeichert, wahlweise auf dem Desktop
