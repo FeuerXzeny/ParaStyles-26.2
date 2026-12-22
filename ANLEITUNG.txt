@@ -1,4 +1,9 @@
-PARA STYLES v1.7.11 - Minecraft 26.2
+PARA STYLES v1.7.12 - Minecraft 26.2
+
+NEU IN v1.7.12
+- Presets teilen: "Teilen" kopiert einen Code. Der andere kopiert den Code und klickt bei Presets auf "Code laden".
+  Im Code steht die Auswahl und die Groesse in der Hand, selbst Gemaltes ist mit drin. Die Texture Packs selbst
+  muss der andere haben (der Dateiname ist egal). Ohne die Packs geht es mit "Exportieren" (ZIP).
 
 NEU IN v1.7.11
 - Das Menue laeuft deutlich fluessiger, vor allem der Packs-Knopf und bei schwachen PCs oder vielen Packs.
