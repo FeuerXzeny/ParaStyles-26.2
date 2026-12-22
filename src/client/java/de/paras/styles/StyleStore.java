@@ -145,6 +145,18 @@ public final class StyleStore {
 		return null;
 	}
 
+	/** Style aus einem Preset-Code: genau dieser, sonst dieselbe Textur aus einem anderen Pack, sonst dasselbe Pack in anderer Version. */
+	public static synchronized PackScanner.Style match(String key, String pack, long hash) {
+		PackScanner.Style exact = find(key, pack + "|" + Long.toHexString(hash)), samePack = null;
+		if (exact != null) return exact;
+		for (PackScanner.Style s : styles) {
+			if (!s.key.equals(key)) continue;
+			if (s.hash == hash) return s;
+			if (s.pack.equals(pack)) samePack = s;
+		}
+		return samePack;
+	}
+
 	/** Startet den Scan im Hintergrund. done läuft danach auf dem Spiel-Thread. */
 	public static void scanAsync(Runnable after) {
 		if (busy) return;
