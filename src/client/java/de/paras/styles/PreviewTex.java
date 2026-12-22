@@ -7,6 +7,7 @@ import net.minecraft.resources.Identifier;
 import java.lang.reflect.Constructor;
 import java.lang.reflect.Method;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.function.Supplier;
 
@@ -17,8 +18,11 @@ import java.util.function.Supplier;
 public final class PreviewTex {
 	private PreviewTex() {}
 
-	private static final Map<String, Identifier> IDS = new HashMap<>();
+	/** Zuletzt benutzte zuletzt; über MAX werden die ältesten freigegeben. */
+	private static final LinkedHashMap<String, Identifier> IDS = new LinkedHashMap<>(64, 0.75f, true);
+	private static final int MAX = 400;
 	private static boolean failed;
+	private static int errors;
 	private static int counter;
 	private static Constructor<?> ctor;
 	private static boolean ctorSupplier;
@@ -59,6 +63,9 @@ public final class PreviewTex {
 
 	public static boolean failed() { return failed; }
 
+	/** Schon hochgeladene Textur oder null. */
+	public static Identifier peek(String key) { return failed ? null : IDS.get(key); }
+
 	/** Textur für diese Vorschau (auf dem Spiel-Thread aufrufen). */
 	public static Identifier get(String key, int[] px, int size) {
 		if (failed) return null;
@@ -73,9 +80,17 @@ public final class PreviewTex {
 			id = Identifier.fromNamespaceAndPath("parasstyles", "preview/" + (counter++));
 			register.invoke(Minecraft.getInstance().getTextureManager(), id, tex);
 			IDS.put(key, id);
+			errors = 0;
+			if (IDS.size() > MAX) {
+				var it = IDS.entrySet().iterator();
+				Identifier old = it.next().getValue();
+				it.remove();
+				if (release != null) try { release.invoke(Minecraft.getInstance().getTextureManager(), old); } catch (Throwable ignored) {}
+			}
 			return id;
 		} catch (Throwable t) {
-			failed = true;
+			// Ein einzelner Fehler schaltet die schnellen Texturen nicht mehr für immer ab
+			failed = register == null || ++errors >= 5;
 			System.err.println("[Para Styles] Vorschau-Texturen nicht möglich, zeichne Pixel direkt: " + t);
 			return null;
 		}

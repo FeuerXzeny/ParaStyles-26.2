@@ -41,12 +41,15 @@ public final class StyleStore {
 	private static final ExecutorService EXEC = Executors.newSingleThreadExecutor(r -> {
 		Thread t = new Thread(r, "Para Styles");
 		t.setDaemon(true);
+		t.setPriority(Thread.MIN_PRIORITY); // das Spiel geht vor
 		return t;
 	});
 
 	/** Vorschau-Pixel: Schlüssel = Reiter + Style-ID. */
 	private static final Map<String, int[]> PIXELS = new ConcurrentHashMap<>();
-	private static final Set<String> PENDING = ConcurrentHashMap.newKeySet();
+	/** Angeforderte Vorschauen: wann zuletzt danach gefragt wurde (weggescrollte werden übersprungen). */
+	private static final Map<String, Long> WANTED = new ConcurrentHashMap<>();
+	private static final long WANTED_MS = 3000;
 	public static final int PREVIEW = 96;
 
 	public static Path packsDir() { return FabricLoader.getInstance().getGameDir().resolve("resourcepacks"); }
@@ -82,7 +85,8 @@ public final class StyleStore {
 		ex.sort(Comparator.comparing(k -> Cats.pretty(k.substring(2)).toLowerCase()));
 		extraKeys = ex;
 		PIXELS.clear();
-		PENDING.clear();
+		WANTED.clear();
+		packs = null;
 		PreviewTex.clear();
 	}
 
@@ -105,10 +109,14 @@ public final class StyleStore {
 
 	public static synchronized List<String> extraKeys() { return extraKeys; }
 
-	/** Alle Styles, nach Pack sortiert (Name ohne Farbcodes, A-Z). */
+	private static Map<String, List<PackScanner.Style>> packs;
+
+	/** Alle Styles, nach Pack sortiert (Name ohne Farbcodes, A-Z). Wird nur nach einem Scan neu sortiert. */
 	public static synchronized Map<String, List<PackScanner.Style>> byPack() {
+		if (packs != null) return packs;
 		Map<String, List<PackScanner.Style>> m = new java.util.TreeMap<>(Comparator.comparing((String n) -> cleanName(n).toLowerCase()).thenComparing(n -> n));
 		for (PackScanner.Style st : styles) m.computeIfAbsent(st.pack, k -> new ArrayList<>()).add(st);
+		packs = m;
 		return m;
 	}
 
@@ -164,9 +172,11 @@ public final class StyleStore {
 	public static int[] preview(PackScanner.Style s) {
 		String k = s.key + "|" + s.id();
 		int[] px = PIXELS.get(k);
-		if (px != null || !PENDING.add(k)) return px;
+		if (px != null) return px;
+		if (WANTED.put(k, System.currentTimeMillis()) != null) return null; // läuft schon
 		if (s.builtin) {
 			EXEC.submit(() -> {
+				if (outdated(k)) return;
 				try {
 					java.awt.image.BufferedImage img = Builtins.image(s);
 					Map<String, java.awt.image.BufferedImage> imgs = Builtins.images(s);
@@ -179,6 +189,7 @@ public final class StyleStore {
 			return null;
 		}
 		EXEC.submit(() -> {
+			if (outdated(k)) return;
 			try (PackSource src = PackSource.open(packsDir().resolve(s.pack))) {
 				int[] out = Preview3D.render(s.kind, s.preview, p -> {
 					try { return src.has(p) ? Preview3D.decode(src.read(p)) : null; } catch (Exception e) { return null; }
@@ -189,6 +200,20 @@ public final class StyleStore {
 			}
 		});
 		return null;
+	}
+
+	/** Vorschau inzwischen weggescrollt? Dann nicht mehr berechnen (wird beim nächsten Anzeigen neu angefordert). */
+	private static boolean outdated(String k) {
+		Long t = WANTED.get(k);
+		if (t != null && System.currentTimeMillis() - t <= WANTED_MS) return false;
+		WANTED.remove(k);
+		return true;
+	}
+
+	/** Pixel freigeben: sie liegen jetzt als Textur auf der Grafikkarte. */
+	public static void release(String k) {
+		PIXELS.remove(k);
+		WANTED.remove(k);
 	}
 
 	public static String previewKey(PackScanner.Style s) { return s.key + "|" + s.id(); }
