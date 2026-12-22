@@ -1,6 +1,7 @@
 package de.paras.styles.ui;
 
 import de.paras.styles.Applier;
+import de.paras.styles.PresetCode;
 import de.paras.styles.PreviewTex;
 import de.paras.styles.StyleConfig;
 import de.paras.styles.StyleStore;
@@ -670,6 +671,8 @@ public class StylesScreen extends Screen {
 	private static final int CARD = 66;
 	private static final java.text.SimpleDateFormat DATE = new java.text.SimpleDateFormat("dd.MM. HH:mm");
 	private static final int EXPORT_W = 52 + 74 + 18 + 10;
+	/** Zweite Knopfreihe eines Presets: Exportieren | Teilen. */
+	private static final int SHARE_W = 62, EXP_W = EXPORT_W - SHARE_W - 5;
 
 	private static boolean sameAs(StyleConfig.Preset p, StyleConfig c) {
 		return p.chosen.equals(c.chosen);
@@ -757,9 +760,12 @@ public class StylesScreen extends Screen {
 		Ui.text(g, font, "Speichert deine aktuelle Auswahl", lx, ly + 18, Theme.MUTED);
 		Ui.text(g, font, "(alle Reiter + Größe in der Hand)", lx, ly + 28, Theme.MUTED);
 		presetName.setX(lx); presetName.setY(ly + 40); presetName.setWidth(lw);
-		boolean sh = Ui.inside(mx, my, lx, ly + 62, lw, 20);
-		Ui.framed(g, lx, ly + 62, lw, 20, sh ? Theme.accentA(140) : Theme.accentA(90), Theme.accent());
-		Ui.center(g, font, "Speichern", lx + lw / 2, ly + 68, Theme.TEXT);
+		int hw = (lw - 4) / 2; // Speichern | Code laden
+		boolean sh = Ui.inside(mx, my, lx, ly + 62, hw, 20), ch = Ui.inside(mx, my, lx + lw - hw, ly + 62, hw, 20);
+		Ui.framed(g, lx, ly + 62, hw, 20, sh ? Theme.accentA(140) : Theme.accentA(90), Theme.accent());
+		Ui.center(g, font, "Speichern", lx + hw / 2, ly + 68, Theme.TEXT);
+		Ui.framed(g, lx + lw - hw, ly + 62, hw, 20, ch ? Theme.accentA(90) : 0xFF0B0F1A, Theme.accentA(180));
+		Ui.center(g, font, "Code laden", lx + lw - hw / 2, ly + 68, Theme.TEXT);
 
 		Ui.text(g, font, "OPTIONEN", lx, ly + 92, Theme.accent());
 		g.fill(lx, ly + 103, lx + lw, ly + 104, Theme.accentA(70));
@@ -770,8 +776,9 @@ public class StylesScreen extends Screen {
 		boolean eh = Ui.inside(mx, my, lx + lw - 70, ly + 123, 70, 15);
 		Ui.framed(g, lx + lw - 70, ly + 123, 70, 15, eh ? Theme.accentA(90) : 0xFF0B0F1A, Theme.accentA(180));
 		Ui.center(g, font, c.exportDownloads ? "Downloads" : "Desktop", lx + lw - 35, ly + 127, Theme.TEXT);
-		String[] hints = {"Laden = Auswahl übernehmen", "Überschreiben = jetzige Auswahl", "x zweimal klicken = löschen", "Exportieren = Pack als ZIP"};
-		for (int i = 0; i < hints.length; i++) Ui.text(g, font, hints[i], lx, ly + 143 + i * 9, Theme.MUTED);
+		String[] hints = {"Laden = Auswahl übernehmen", "Überschreiben = jetzige Auswahl", "x zweimal klicken = löschen", "Exportieren = Pack als ZIP",
+				"Teilen = Code kopieren", "Code laden = kopierten Code nehmen"};
+		for (int i = 0; i < hints.length && ly + 152 + i * 9 < py() + ph() - FOOT_H; i++) Ui.text(g, font, hints[i], lx, ly + 143 + i * 9, Theme.MUTED);
 		g.fill(lx + lw + 12, py() + HEAD_H + 6, lx + lw + 13, py() + ph() - FOOT_H - 4, 0x30FFFFFF);
 
 		int rx = prx(), rw = prw(), ry = py() + HEAD_H + 10;
@@ -835,9 +842,11 @@ public class StylesScreen extends Screen {
 			}
 			// Exportieren: unter den drei Knöpfen, gleich breit
 			int exx = rx + rw - 8 - EXPORT_W;
-			boolean exh = Ui.inside(mx, my, exx, cy + 42, EXPORT_W, 15);
-			Ui.framed(g, exx, cy + 42, EXPORT_W, 15, exh ? Theme.accentA(90) : 0xFF0B0F1A, Theme.accentA(180));
-			Ui.center(g, font, "Exportieren", exx + EXPORT_W / 2, cy + 46, Theme.TEXT);
+			boolean exh = Ui.inside(mx, my, exx, cy + 42, EXP_W, 15), shh = Ui.inside(mx, my, exx + EXP_W + 5, cy + 42, SHARE_W, 15);
+			Ui.framed(g, exx, cy + 42, EXP_W, 15, exh ? Theme.accentA(90) : 0xFF0B0F1A, Theme.accentA(180));
+			Ui.center(g, font, "Exportieren", exx + EXP_W / 2, cy + 46, Theme.TEXT);
+			Ui.framed(g, exx + EXP_W + 5, cy + 42, SHARE_W, 15, shh ? Ui.argb(Theme.GREEN, 80) : 0xFF0B0F1A, Theme.GREEN);
+			Ui.center(g, font, "Teilen", exx + EXP_W + 5 + SHARE_W / 2, cy + 46, Theme.TEXT);
 		}
 		g.disableScissor();
 		if (max > 0) {
@@ -851,7 +860,9 @@ public class StylesScreen extends Screen {
 	private boolean presetsClick(double mx, double my) {
 		StyleConfig c = StyleConfig.get();
 		int lx = plx(), ly = ply(), lw = plw();
-		if (Ui.inside(mx, my, lx, ly + 62, lw, 20)) { savePreset(); return true; }
+		int hw = (lw - 4) / 2;
+		if (Ui.inside(mx, my, lx, ly + 62, hw, 20)) { savePreset(); return true; }
+		if (Ui.inside(mx, my, lx + lw - hw, ly + 62, hw, 20)) { importCode(); return true; }
 		if (Ui.inside(mx, my, lx, ly + 107, lw, 14)) { c.presetApply = !c.presetApply; StyleConfig.save(); return true; }
 		if (Ui.inside(mx, my, lx + lw - 70, ly + 123, 70, 15)) { c.exportDownloads = !c.exportDownloads; StyleConfig.save(); return true; }
 		int rx = prx(), rw = prw(), cy0 = pcy0(), lh = plh();
@@ -859,7 +870,9 @@ public class StylesScreen extends Screen {
 		int i = (int) ((my - cy0 + presetScroll) / CARD);
 		if (i < 0 || i >= c.presets.size()) { confirmDelete = -1; return true; }
 		int cy = cy0 + i * CARD - (int) presetScroll;
-		if (Ui.inside(mx, my, rx + rw - 8 - EXPORT_W, cy + 42, EXPORT_W, 15)) { confirmDelete = -1; Applier.exportAsync(c.presets.get(i)); return true; }
+		int exx = rx + rw - 8 - EXPORT_W;
+		if (Ui.inside(mx, my, exx, cy + 42, EXP_W, 15)) { confirmDelete = -1; Applier.exportAsync(c.presets.get(i)); return true; }
+		if (Ui.inside(mx, my, exx + EXP_W + 5, cy + 42, SHARE_W, 15)) { confirmDelete = -1; shareCode(c.presets.get(i)); return true; }
 		int[] wd = {52, 74, 18};
 		int bx = rx + rw - 8;
 		for (int k = 2; k >= 0; k--) {
@@ -881,6 +894,46 @@ public class StylesScreen extends Screen {
 		}
 		confirmDelete = -1;
 		return true;
+	}
+
+	/** Preset als Code in die Zwischenablage. */
+	private void shareCode(StyleConfig.Preset p) {
+		if (StyleStore.busy) { StyleStore.status = "Warte kurz, der Scan läuft noch"; return; }
+		try {
+			PresetCode.Made m = PresetCode.create(p);
+			this.minecraft.keyboardHandler.setClipboard(m.code());
+			StyleStore.status = "Code kopiert (" + m.code().length() + " Zeichen)"
+					+ (m.skipped() > 0 ? " - " + m.skipped() + " gemalte zu groß" : " - mit Strg+V verschicken");
+		} catch (Exception e) {
+			StyleStore.status = "Code ging nicht: " + e.getMessage();
+		}
+	}
+
+	/** Preset aus dem Code in der Zwischenablage anlegen (wird noch nicht angewendet). */
+	private void importCode() {
+		if (StyleStore.busy) { StyleStore.status = "Warte kurz, der Scan läuft noch"; return; }
+		PresetCode.Loaded l;
+		try {
+			l = PresetCode.read(this.minecraft.keyboardHandler.getClipboard());
+		} catch (Exception e) {
+			StyleStore.status = "kein Code".equals(e.getMessage()) ? "Kein Preset-Code kopiert" : "Code ist kaputt oder unvollständig";
+			return;
+		}
+		String miss = String.join(", ", l.missing());
+		if (l.preset().chosen.isEmpty() && !l.missing().isEmpty()) { StyleStore.status = "Dir fehlt das Pack: " + miss; return; }
+		StyleConfig c = StyleConfig.get();
+		String base = l.preset().name;
+		for (int n = 2; hasPreset(c, l.preset().name); n++) l.preset().name = base + " (" + n + ")";
+		c.presets.add(l.preset());
+		StyleConfig.save();
+		presetScroll = Double.MAX_VALUE; // neues Preset steht unten
+		StyleStore.status = "Preset \"" + l.preset().name + "\" da" + (!l.missing().isEmpty() ? " - fehlt: " + miss
+				: !l.other().isEmpty() ? " - andere Version: " + String.join(", ", l.other()) : " - klick auf Laden");
+	}
+
+	private static boolean hasPreset(StyleConfig c, String name) {
+		for (StyleConfig.Preset p : c.presets) if (p.name.equalsIgnoreCase(name)) return true;
+		return false;
 	}
 
 	private void savePreset() {
