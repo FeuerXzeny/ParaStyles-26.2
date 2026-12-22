@@ -409,7 +409,7 @@ public class StylesScreen extends Screen {
 			if (cy + cellH < gy || cy > gy + gh) continue;
 			boolean hov = Ui.inside(mx, my, cx, cy, t, t) && Ui.inside(mx, my, x, gy, w, gh);
 			PackScanner.Style s = i == 0 ? null : list.get(i - 1);
-			boolean sel = s == null ? chosen == null : s.id().equals(chosen);
+			boolean sel = s == null ? chosen == null : StyleStore.isChosen(s, chosen);
 			// Kachel
 			if (sel && c.tileGlow) { Ui.round(g, cx - 2, cy - 2, t + 4, t + 4, Theme.accentA(60)); }
 			Ui.framed(g, cx, cy, t, t, hov ? 0xFF1A2233 : 0xFF121826, sel ? Theme.accent() : (hov ? 0x60FFFFFF : 0x30FFFFFF));
@@ -670,7 +670,7 @@ public class StylesScreen extends Screen {
 	private void packsView(GuiGraphicsExtractor g, int mx, int my) {
 		int x = pkx(), w = pkw(), top = py() + HEAD_H + 8;
 		Ui.text(g, font, "TEXTURE PACKS", x, top, Theme.accent());
-		Ui.right(g, font, "Klick = ganzes Pack übernehmen (alle Reiter, die das Pack hat)", x + w, top, Theme.MUTED);
+		Ui.right(g, font, "Klick = ganzes Pack übernehmen (alles, was im Pack ist)", x + w, top, Theme.MUTED);
 		g.fill(x, top + 11, x + w, top + 12, Theme.accentA(70));
 		List<Map.Entry<String, List<PackScanner.Style>>> l = packList();
 		int y0 = pky(), h = pkh();
@@ -687,10 +687,10 @@ public class StylesScreen extends Screen {
 			PackScanner.Style icon = st.get(0);
 			for (PackScanner.Style s2 : st) if ("crystals".equals(s2.key)) { icon = s2; break; }
 			drawPreview(g, icon, x + 3, ry + 2, PROW - 6);
-			int cats = 0, extras = 0;
-			for (PackScanner.Style s2 : st) { if (s2.key.startsWith("x:")) extras++; else cats++; }
+			int cats = 0, extras = 0, rest = 0;
+			for (PackScanner.Style s2 : st) { if (s2.key.equals(PackScanner.REST)) rest = s2.files.size(); else if (s2.key.startsWith("x:")) extras++; else cats++; }
 			Ui.text(g, font, StyleStore.cleanName(l.get(i).getKey()), x + PROW + 4, ry + 5, Theme.TEXT);
-			Ui.text(g, font, cats + " Kategorien" + (extras > 0 ? "  +  " + extras + " Blöcke/Items" : ""), x + PROW + 4, ry + 16, Theme.MUTED);
+			Ui.text(g, font, cats + " Kategorien" + (extras > 0 ? "  +  " + extras + " Blöcke/Items" : "") + (rest > 0 ? "  +  " + rest + " weitere Dateien" : ""), x + PROW + 4, ry + 16, Theme.MUTED);
 			int bw = 92, bx = x + w - bw - 6;
 			boolean bh = Ui.inside(mx, my, bx, ry + 5, bw, 18);
 			Ui.framed(g, bx, ry + 5, bw, 18, active ? Theme.accentA(120) : (bh ? Theme.accentA(90) : 0xFF0B0F1A), active ? Theme.GREEN : Theme.accentA(180));
