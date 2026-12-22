@@ -60,6 +60,8 @@ public class StyleConfig {
 	/** Beim Laden eines Presets direkt anwenden. */
 	public boolean presetApply = true;
 	public String activePreset = "";
+	/** Preset-Export: false = Desktop, true = Downloads. */
+	public boolean exportDownloads = false;
 
 	public String lastCat = "crystals";
 	public int lastTab = 0;

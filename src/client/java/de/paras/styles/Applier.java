@@ -6,6 +6,7 @@ import com.google.gson.JsonParser;
 import de.paras.styles.core.Builtins;
 import de.paras.styles.core.Cats;
 import de.paras.styles.core.FireLow;
+import de.paras.styles.core.PackExport;
 import de.paras.styles.core.PackScanner;
 import de.paras.styles.core.PackSource;
 import net.minecraft.client.Minecraft;
@@ -43,7 +44,7 @@ public final class Applier {
 		new Thread(() -> {
 			int n = 0;
 			try {
-				n = build(chosen, selectedIds, fireHeight);
+				n = build(StyleStore.packsDir().resolve(PACK), chosen, selectedIds, fireHeight);
 				int count = n;
 				mc.execute(() -> {
 					activate(mc);
@@ -60,9 +61,54 @@ public final class Applier {
 		}, "Para Styles Apply").start();
 	}
 
-	/** Schreibt das Pack neu. Gibt zurück, wie viele Styles drin sind. */
-	private static int build(Map<String, String> chosen, List<String> selectedIds, float fireHeight) throws IOException {
-		Path dir = StyleStore.packsDir().resolve(PACK);
+	/** Preset als fertiges Texture Pack (ZIP) auf den Desktop oder in die Downloads legen. Deine aktuelle Auswahl bleibt, wie sie ist. */
+	public static void exportAsync(StyleConfig.Preset p) {
+		if (busy) return;
+		busy = true;
+		StyleStore.status = "Exportiere \"" + p.name + "\" ...";
+		List<String> selectedIds = new ArrayList<>(Minecraft.getInstance().getResourcePackRepository().getSelectedIds());
+		Map<String, String> chosen = new HashMap<>(p.chosen);
+		String name = p.name;
+		float fireHeight = StyleConfig.get().fireHeight;
+		boolean downloads = StyleConfig.get().exportDownloads;
+		Thread t = new Thread(() -> {
+			try {
+				StyleStore.status = export(name, chosen, selectedIds, fireHeight,
+						PackExport.userDir(downloads).resolve(PackExport.FOLDER), downloads ? "Downloads" : "Desktop");
+			} catch (Exception e) {
+				e.printStackTrace();
+				StyleStore.status = "Export fehlgeschlagen: " + e.getMessage();
+			} finally {
+				busy = false;
+			}
+		}, "Para Styles Export");
+		t.start();
+	}
+
+	/** Baut das Pack in einem Temp-Ordner und packt es. Gibt die Meldung für die Fußleiste zurück. */
+	private static String export(String name, Map<String, String> chosen, List<String> selectedIds, float fireHeight,
+			Path target, String where) throws IOException {
+		int missing = 0;
+		for (Map.Entry<String, String> e : chosen.entrySet()) if (StyleStore.find(e.getKey(), e.getValue()) == null) missing++;
+		if (missing == chosen.size()) return chosen.isEmpty() ? "Preset ist leer - nichts zu exportieren" : "Export geht nicht: Die Packs von diesem Preset fehlen";
+		Path tmp = Files.createTempDirectory("paras_styles_export");
+		try {
+			Path dir = tmp.resolve("pack");
+			build(dir, chosen, selectedIds, fireHeight);
+			Path meta = dir.resolve("pack.mcmeta");
+			JsonObject root = JsonParser.parseString(Files.readString(meta)).getAsJsonObject();
+			root.getAsJsonObject("pack").addProperty("description", name + " - erstellt mit Para Styles");
+			Files.writeString(meta, root.toString());
+			Path zip = PackExport.zip(dir, target, PackExport.fileName(name));
+			return "Exportiert: " + where + "/" + PackExport.FOLDER + "/" + zip.getFileName()
+					+ (missing > 0 ? "  (" + missing + " Styles fehlen)" : "");
+		} finally {
+			deleteTree(tmp);
+		}
+	}
+
+	/** Schreibt das Pack neu nach dir. Gibt zurück, wie viele Styles drin sind. */
+	private static int build(Path dir, Map<String, String> chosen, List<String> selectedIds, float fireHeight) throws IOException {
 		deleteTree(dir);
 		Files.createDirectories(dir);
 		Files.writeString(dir.resolve("pack.mcmeta"), mcmeta(selectedIds), StandardCharsets.UTF_8);
