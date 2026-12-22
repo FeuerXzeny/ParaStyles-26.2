@@ -69,15 +69,14 @@ public final class PackScanner {
 			}
 		}
 		List<Style> out = new ArrayList<>();
-		Set<String> seen = new HashSet<>();
 		int i = 0;
 		for (Path p : packs) {
 			if (progress != null) progress.step(p.getFileName().toString(), i++, packs.size());
 			try (PackSource src = PackSource.open(p)) {
 				if (!src.valid()) continue;
-				for (Style st : scanPack(src)) {
-					if (seen.add(st.key + "#" + st.hash)) out.add(st); // gleiche Textur aus mehreren Packs nur einmal
-				}
+				// Jedes Pack behält alle seine Texturen, auch wenn ein anderes Pack dieselben hat (sonst fehlen sie beim
+				// Packs-Knopf). Doppelte blendet StyleStore erst im Raster aus.
+				out.addAll(scanPack(src));
 			} catch (Exception e) {
 				System.err.println("[Para Styles] Pack übersprungen: " + p.getFileName() + " (" + e.getMessage() + ")");
 			}
@@ -251,7 +250,46 @@ public final class PackScanner {
 			st.hash = hash(src, st.files);
 			out.add(st);
 		}
+		Style rest = rest(src, out, claimed);
+		if (rest != null) out.add(rest);
 		return out;
+	}
+
+	/** Reiter-Schlüssel für alles aus einem Pack, was in keinem Reiter auftaucht. Nur über den Packs-Knopf wählbar. */
+	public static final String REST = "rest";
+
+	/** Rüstung, Partikel, Mobs, Sounds, Modelle ohne eigene Textur ...: damit "ganzes Pack" wirklich alles übernimmt. */
+	private static Style rest(PackSource src, List<Style> styles, Set<String> claimed) {
+		Set<String> used = new HashSet<>(), own = new HashSet<>(claimed);
+		for (Style s : styles) {
+			used.addAll(s.files);
+			if (s.key.startsWith("x:")) own.addAll(s.files);
+		}
+		Set<String> files = new LinkedHashSet<>();
+		for (String f : src.files()) {
+			if (!f.startsWith("assets/") || used.contains(f)) continue;
+			// Shader passen nur zu genau einer Minecraft-Version und können sonst das Laden aller Packs abbrechen
+			if (f.matches("assets/[^/]+/(shaders|post_effect)/.*")) continue;
+			files.add(f);
+		}
+		if (files.isEmpty()) return null;
+		// Modelle im Rest können Modelle/Bilder brauchen, die schon zu einem Reiter gehören (z. B. ein gemeinsames
+		// Eltern-Modell). Die kommen mit, damit nichts fehlt, wenn dieser Reiter später auf ein anderes Pack gestellt wird.
+		Set<String> refs = new LinkedHashSet<>();
+		for (String f : files)
+			if (f.endsWith(".json") && f.matches("assets/[^/]+/(models|items|blockstates)/.*")) addRefs(src, f, refs, 0);
+		for (String f : refs) if (!own.contains(f)) files.add(f);
+
+		Style st = new Style();
+		st.key = REST;
+		st.pack = src.name;
+		st.kind = Cats.Kind.ITEM.name();
+		st.preview = "pack.png";
+		st.files.addAll(files);
+		CRC32 crc = new CRC32(); // nur die Namen: große Packs müssen dafür nicht komplett gelesen werden
+		for (String f : files) crc.update(f.getBytes(StandardCharsets.UTF_8));
+		st.hash = crc.getValue();
+		return st;
 	}
 
 	/** Modell-Datei + Eltern-Modelle + benutzte Texturen (nur was im Pack selbst liegt). */
