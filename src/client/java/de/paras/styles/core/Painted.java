@@ -156,6 +156,50 @@ public final class Painted {
 		return name;
 	}
 
+	/** Gleiche Prüfsumme wie in forKey (Hauptbild, dann weitere Bilder). */
+	public static long hash(List<byte[]> images) {
+		long h = java.util.Arrays.hashCode(images.get(0)) & 0xFFFFFFFFL;
+		for (int i = 1; i < images.size(); i++) h = (h * 31 + java.util.Arrays.hashCode(images.get(i))) & 0xFFFFFFFFL;
+		return h;
+	}
+
+	/** Ist das ein lesbares PNG in erlaubter Größe? Die Größe wird geprüft, bevor das Bild entpackt wird. */
+	public static boolean validPng(byte[] b) {
+		var it = ImageIO.getImageReadersByFormatName("png");
+		if (!it.hasNext()) return false;
+		var r = it.next();
+		try (var in = ImageIO.createImageInputStream(new java.io.ByteArrayInputStream(b))) {
+			if (!r.getOriginatingProvider().canDecodeInput(in)) return false;
+			r.setInput(in);
+			int w = r.getWidth(0), h = r.getHeight(0);
+			return w > 0 && h > 0 && w <= MAX && h <= MAX && r.read(0) != null;
+		} catch (IOException | RuntimeException e) {
+			return false;
+		} finally {
+			r.dispose();
+		}
+	}
+
+	/** Gemalten Style aus einem Preset-Code speichern (Bilder unverändert, damit die Prüfsumme gleich bleibt). */
+	public static void importRaw(String key, String label, List<String> paths, List<byte[]> images, boolean sym) throws IOException {
+		Path d = dir.resolve(folder(key));
+		Files.createDirectories(d);
+		String base = label.replaceAll("[^A-Za-z0-9ÄÖÜäöüß _-]", "").trim();
+		if (base.length() > 40) base = base.substring(0, 40).trim();
+		if (base.isEmpty()) base = "Geteilt";
+		String name = base;
+		for (int n = 2; Files.exists(d.resolve(name + ".png")); n++) name = base + " (" + n + ")";
+		StringBuilder sb = new StringBuilder();
+		for (int i = 1; i < paths.size(); i++) {
+			Files.write(d.resolve(name + ".x" + i + ".png"), images.get(i));
+			sb.append(i).append('\t').append(paths.get(i)).append('\n');
+		}
+		if (sb.length() > 0) Files.writeString(d.resolve(name + ".extra"), sb.toString(), StandardCharsets.UTF_8);
+		Files.writeString(d.resolve(name + ".path"), paths.get(0), StandardCharsets.UTF_8);
+		if (sym && HandFix.eligible(paths.get(0))) Files.writeString(d.resolve(name + ".sym"), "1", StandardCharsets.UTF_8);
+		Files.write(d.resolve(name + ".png"), images.get(0));
+	}
+
 	/** Speichert eine gemalte Textur als "Mein &lt;label&gt; N" und gibt den Namen zurück. */
 	public static String save(String key, String label, String texPath, BufferedImage img) throws IOException {
 		return save(key, label, texPath, img, false);
