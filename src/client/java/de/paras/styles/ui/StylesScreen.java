@@ -637,6 +637,7 @@ public class StylesScreen extends Screen {
 	private int pcy0() { return py() + HEAD_H + 28; }
 	private int plh() { return py() + ph() - FOOT_H - 6 - pcy0(); }
 	private static final int CARD = 66;
+	private static final int EXPORT_W = 52 + 74 + 18 + 10;
 
 	private static boolean sameAs(StyleConfig.Preset p, StyleConfig c) {
 		return p.chosen.equals(c.chosen);
@@ -733,8 +734,12 @@ public class StylesScreen extends Screen {
 		Ui.text(g, font, "Beim Laden sofort anwenden", lx, ly + 111, Theme.TEXT);
 		Ui.round(g, lx + lw - 16, ly + 109, 14, 11, c.presetApply ? Theme.GREEN : Theme.RED);
 		g.fill(c.presetApply ? lx + lw - 7 : lx + lw - 14, ly + 111, c.presetApply ? lx + lw - 4 : lx + lw - 11, ly + 118, 0xFFFFFFFF);
-		String[] hints = {"Laden = Auswahl übernehmen", "x zweimal klicken = löschen", "Überschreiben = aktuelle Auswahl", "unter diesem Namen speichern"};
-		for (int i = 0; i < hints.length; i++) Ui.text(g, font, hints[i], lx, ly + 130 + i * 10, Theme.MUTED);
+		Ui.text(g, font, "Export nach", lx, ly + 127, Theme.TEXT);
+		boolean eh = Ui.inside(mx, my, lx + lw - 70, ly + 123, 70, 15);
+		Ui.framed(g, lx + lw - 70, ly + 123, 70, 15, eh ? Theme.accentA(90) : 0xFF0B0F1A, Theme.accentA(180));
+		Ui.center(g, font, c.exportDownloads ? "Downloads" : "Desktop", lx + lw - 35, ly + 127, Theme.TEXT);
+		String[] hints = {"Laden = Auswahl übernehmen", "Überschreiben = jetzige Auswahl", "x zweimal klicken = löschen", "Exportieren = Pack als ZIP"};
+		for (int i = 0; i < hints.length; i++) Ui.text(g, font, hints[i], lx, ly + 143 + i * 9, Theme.MUTED);
 		g.fill(lx + lw + 12, py() + HEAD_H + 6, lx + lw + 13, py() + ph() - FOOT_H - 4, 0x30FFFFFF);
 
 		int rx = prx(), rw = prw(), ry = py() + HEAD_H + 10;
@@ -796,6 +801,11 @@ public class StylesScreen extends Screen {
 				Ui.center(g, font, lab[k], bx + wd[k] / 2, cy + 26, Theme.TEXT);
 				bx -= 5;
 			}
+			// Exportieren: unter den drei Knöpfen, gleich breit
+			int exx = rx + rw - 8 - EXPORT_W;
+			boolean exh = Ui.inside(mx, my, exx, cy + 42, EXPORT_W, 15);
+			Ui.framed(g, exx, cy + 42, EXPORT_W, 15, exh ? Theme.accentA(90) : 0xFF0B0F1A, Theme.accentA(180));
+			Ui.center(g, font, "Exportieren", exx + EXPORT_W / 2, cy + 46, Theme.TEXT);
 		}
 		g.disableScissor();
 		if (max > 0) {
@@ -811,11 +821,13 @@ public class StylesScreen extends Screen {
 		int lx = plx(), ly = ply(), lw = plw();
 		if (Ui.inside(mx, my, lx, ly + 62, lw, 20)) { savePreset(); return true; }
 		if (Ui.inside(mx, my, lx, ly + 107, lw, 14)) { c.presetApply = !c.presetApply; StyleConfig.save(); return true; }
+		if (Ui.inside(mx, my, lx + lw - 70, ly + 123, 70, 15)) { c.exportDownloads = !c.exportDownloads; StyleConfig.save(); return true; }
 		int rx = prx(), rw = prw(), cy0 = pcy0(), lh = plh();
 		if (!Ui.inside(mx, my, rx, cy0, rw, lh)) { confirmDelete = -1; return false; }
 		int i = (int) ((my - cy0 + presetScroll) / CARD);
 		if (i < 0 || i >= c.presets.size()) { confirmDelete = -1; return true; }
 		int cy = cy0 + i * CARD - (int) presetScroll;
+		if (Ui.inside(mx, my, rx + rw - 8 - EXPORT_W, cy + 42, EXPORT_W, 15)) { confirmDelete = -1; Applier.exportAsync(c.presets.get(i)); return true; }
 		int[] wd = {52, 74, 18};
 		int bx = rx + rw - 8;
 		for (int k = 2; k >= 0; k--) {
