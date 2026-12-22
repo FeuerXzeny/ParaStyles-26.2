@@ -28,7 +28,10 @@ public final class StyleStore {
 
 	private static final Gson GSON = new Gson();
 	private static List<PackScanner.Style> styles = new ArrayList<>();
+	/** Für das Raster: gleiche Texturen aus mehreren Packs nur einmal. */
 	private static Map<String, List<PackScanner.Style>> byKey = new LinkedHashMap<>();
+	/** Alle Styles, auch doppelte (Schlüssel = Reiter + Style-ID). */
+	private static Map<String, PackScanner.Style> byId = new java.util.HashMap<>();
 	private static List<String> extraKeys = new ArrayList<>();
 
 	public static volatile boolean busy;
@@ -47,7 +50,7 @@ public final class StyleStore {
 	public static final int PREVIEW = 96;
 
 	public static Path packsDir() { return FabricLoader.getInstance().getGameDir().resolve("resourcepacks"); }
-	private static Path cacheFile() { return FabricLoader.getInstance().getConfigDir().resolve("paras_styles_scan_v8.json"); }
+	private static Path cacheFile() { return FabricLoader.getInstance().getConfigDir().resolve("paras_styles_scan_v9.json"); }
 
 	public static void load() {
 		try {
@@ -66,8 +69,14 @@ public final class StyleStore {
 	private static synchronized void set(List<PackScanner.Style> l) {
 		styles = l;
 		Map<String, List<PackScanner.Style>> m = new LinkedHashMap<>();
-		for (PackScanner.Style s : l) m.computeIfAbsent(s.key, k -> new ArrayList<>()).add(s);
+		Map<String, PackScanner.Style> ids = new java.util.HashMap<>();
+		Set<String> seen = new java.util.HashSet<>();
+		for (PackScanner.Style s : l) {
+			ids.put(s.key + "|" + s.id(), s);
+			if (seen.add(s.key + "#" + s.hash)) m.computeIfAbsent(s.key, k -> new ArrayList<>()).add(s);
+		}
 		byKey = m;
+		byId = ids;
 		List<String> ex = new ArrayList<>();
 		for (String k : m.keySet()) if (k.startsWith("x:")) ex.add(k);
 		ex.sort(Comparator.comparing(k -> Cats.pretty(k.substring(2)).toLowerCase()));
@@ -114,8 +123,16 @@ public final class StyleStore {
 		return p.size();
 	}
 
-	public static PackScanner.Style find(String key, String id) {
+	/** Ist dieser Style gewählt - oder dieselbe Textur aus einem anderen Pack (im Raster nur einmal zu sehen)? */
+	public static boolean isChosen(PackScanner.Style s, String chosenId) {
+		if (chosenId == null) return false;
+		return s.id().equals(chosenId) || (!s.builtin && chosenId.endsWith("|" + Long.toHexString(s.hash)));
+	}
+
+	public static synchronized PackScanner.Style find(String key, String id) {
 		if (id == null) return null;
+		PackScanner.Style fromPack = byId.get(key + "|" + id);
+		if (fromPack != null) return fromPack;
 		for (PackScanner.Style s : forKey(key)) if (s.id().equals(id)) return s;
 		return null;
 	}
