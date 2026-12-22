@@ -1,4 +1,8 @@
-PARA STYLES v1.7.8 - Minecraft 26.2
+PARA STYLES v1.7.9 - Minecraft 26.2
+
+NEU IN v1.7.9
+- Presets: Mit "Exportieren" wird ein Preset als fertiges Texture Pack (ZIP) gespeichert, wahlweise auf dem Desktop
+  oder in Downloads (Ordner "Para Styles Export"). Die Groesse in der Hand ist nicht dabei, die kann nur die Mod.
 
 NEU IN v1.7.8
 - Packs-Knopf uebernimmt jetzt das ganze Pack: Items fehlen nicht mehr, wenn ein anderes Pack dieselbe Textur hat.
