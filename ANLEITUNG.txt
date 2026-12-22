@@ -1,4 +1,14 @@
-PARA STYLES v1.7.6 - Minecraft 26.2
+PARA STYLES v1.7.8 - Minecraft 26.2
+
+NEU IN v1.7.8
+- Packs-Knopf uebernimmt jetzt das ganze Pack: Items fehlen nicht mehr, wenn ein anderes Pack dieselbe Textur hat.
+- Auch Ruestung, Partikel, Sounds und Modelle aus dem Pack kommen mit (Shader nicht).
+
+NEU IN v1.7.7
+- Painter: Das Text-Werkzeug "T" ist wieder da (fehlte seit v1.7). Text eintippen, Groesse mit -/+, Stil Normal/
+  Schatten/Rand, Farbe rechts. Text mit der Maus ziehen, dann "Einfuegen" oder Enter.
+- Painter: moeglicher Absturz bei "Zuruecksetzen"/"Zurueck" behoben, wenn kein Bild geladen ist.
+- Gemalte Anchors werden auch mit Redstone Tweaks angezeigt.
 
 NEU IN v1.7.6
 - Painter: Bemalte Bilder bleiben erhalten, wenn man zum naechsten Bild weiterklickt (z. B. die 10 Stufen der
