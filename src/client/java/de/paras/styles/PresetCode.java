@@ -226,6 +226,13 @@ public final class PresetCode {
 				String key = in.readUTF();
 				long hash = in.readInt() & 0xFFFFFFFFL;
 				PackScanner.Style st = StyleStore.match(key, pack, hash);
+				if (key.equals("crystals") && (st == null || st.hash != hash)) { // Code von vor 1.7.15: das Inf-Bild steckte mit drin
+					PackScanner.Style inf = StyleStore.match(Cats.INF_CRYSTALS, pack, hash);
+					if (inf != null) {
+						p.chosen.putIfAbsent(Cats.INF_CRYSTALS, inf.id());
+						if (st == null) continue;
+					}
+				}
 				if (st == null) missing.add(StyleStore.cleanName(pack));
 				else if (st.hash != hash) other.add(StyleStore.cleanName(pack));
 				// Fehlt es, bleibt die ID stehen: mit dem Pack im Ordner (und neuem Scan) klappt es dann
@@ -234,6 +241,7 @@ public final class PresetCode {
 		}
 		for (int i = in.readUnsignedShort(); i > 0; i--) {
 			String key = in.readUTF();
+			if (key.equals("crystals")) key = Cats.INF_CRYSTALS; // Code von vor 1.7.15
 			p.hand.put(key, Math.max(0.3f, Math.min(2f, in.readUnsignedByte() / 20f)));
 		}
 		// Erst alles lesen und prüfen, dann speichern: ein kaputter Code soll keine halben Dateien hinterlassen

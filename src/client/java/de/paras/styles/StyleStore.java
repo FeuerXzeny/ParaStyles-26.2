@@ -53,7 +53,7 @@ public final class StyleStore {
 	public static final int PREVIEW = 96;
 
 	public static Path packsDir() { return FabricLoader.getInstance().getGameDir().resolve("resourcepacks"); }
-	private static Path cacheFile() { return FabricLoader.getInstance().getConfigDir().resolve("paras_styles_scan_v10.json"); }
+	private static Path cacheFile() { return FabricLoader.getInstance().getConfigDir().resolve("paras_styles_scan_v11.json"); }
 
 	public static void load() {
 		try {
@@ -163,8 +163,9 @@ public final class StyleStore {
 		return null;
 	}
 
-	/** Auswahl aus älteren Versionen anpassen: E-Gaps steckten in den Gapples, Pack-Sounds im Rest vom Pack. */
-	static void migrate(Map<String, String> chosen, Map<String, Float> hand) {
+	/** Auswahl aus älteren Versionen anpassen: E-Gaps steckten in den Gapples, Pack-Sounds im Rest vom Pack (vor Stand 1),
+	 *  das Inf-Bild bei den Crystals (vor Stand 2). */
+	static void migrate(Map<String, String> chosen, Map<String, Float> hand, int from) {
 		for (Map.Entry<String, String> e : new ArrayList<>(chosen.entrySet())) {
 			int cut = e.getValue().lastIndexOf('|');
 			if (cut < 0) continue;
@@ -172,6 +173,12 @@ public final class StyleStore {
 			if (!byPack().containsKey(pack)) continue; // eigener Style oder Pack fehlt gerade
 			PackScanner.Style now = ofPack(key, pack);
 			if (now != null && find(key, e.getValue()) == null) chosen.put(key, now.id());
+			if (key.equals("crystals")) {
+				PackScanner.Style inf = ofPack(Cats.INF_CRYSTALS, pack);
+				if (inf != null) chosen.putIfAbsent(Cats.INF_CRYSTALS, inf.id());
+				if (now == null) chosen.remove(key);
+			}
+			if (from >= 1) continue;
 			if (key.equals("gapples")) {
 				PackScanner.Style eg = ofPack(Cats.EGAPS, pack);
 				if (eg != null) chosen.putIfAbsent(Cats.EGAPS, eg.id());
@@ -180,15 +187,16 @@ public final class StyleStore {
 				for (PackScanner.Style s : byPack().get(pack)) if (s.key.startsWith("snd:")) chosen.putIfAbsent(s.key, s.id());
 			}
 		}
-		if (hand.containsKey("gapples")) hand.putIfAbsent(Cats.EGAPS, hand.get("gapples"));
+		if (hand.containsKey("crystals")) hand.putIfAbsent(Cats.INF_CRYSTALS, hand.remove("crystals"));
+		if (from < 1 && hand.containsKey("gapples")) hand.putIfAbsent(Cats.EGAPS, hand.get("gapples"));
 	}
 
 	private static void migrateConfig() {
 		StyleConfig c = StyleConfig.get();
-		if (c.format >= 1) return;
-		migrate(c.chosen, c.hand);
-		for (StyleConfig.Preset p : c.presets) migrate(p.chosen, p.hand);
-		c.format = 1;
+		if (c.format >= 2) return;
+		migrate(c.chosen, c.hand, c.format);
+		for (StyleConfig.Preset p : c.presets) migrate(p.chosen, p.hand, c.format);
+		c.format = 2;
 		StyleConfig.save();
 	}
 

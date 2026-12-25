@@ -156,7 +156,11 @@ public final class Applier {
 					}
 				} else {
 					forceVanillaDefs(dir, e.getKey(), st); // gemalte Anchors auch mit Redstone Tweaks zeigen
-					for (Map.Entry<String, byte[]> f : Builtins.files(st).entrySet()) write(dir, f.getKey(), f.getValue());
+					for (Map.Entry<String, byte[]> f : Builtins.files(st).entrySet()) {
+						// früher gemalte Crystals können noch das Inf-Bild enthalten: der eigene Reiter gewinnt
+						if (e.getKey().equals("crystals") && !f.getKey().contains("/entity/") && chosen.containsKey(Cats.INF_CRYSTALS)) continue;
+						write(dir, f.getKey(), f.getValue());
+					}
 				}
 				n++;
 				info.append(e.getKey()).append(" <- ").append(st.pack).append('\n');
@@ -174,6 +178,7 @@ public final class Applier {
 				for (String f : st.files) {
 					if (!src.has(f)) continue;
 					if (e.getKey().equals(Cats.EGAPS)) { egapFile(dir, src, st, f); continue; }
+					if (e.getKey().equals(Cats.INF_CRYSTALS)) { infCrystalFile(dir, src, st, f); continue; }
 					if (f.equals(de.paras.styles.core.Hud.WIDGETS)) { // alte Hotbar -> neue Einzelbilder
 						for (Map.Entry<String, byte[]> h : de.paras.styles.core.Hud.fromWidgets(src.read(f)).entrySet()) write(dir, h.getKey(), h.getValue());
 						continue;
@@ -235,6 +240,23 @@ public final class Applier {
 		byte[] data = src.read(f);
 		if (f.contains("/models/")) data = GAPPLE_TEX.matcher(new String(data, StandardCharsets.UTF_8))
 				.replaceAll("$1minecraft:item/enchanted_golden_apple\"").getBytes(StandardCharsets.UTF_8);
+		write(dir, f, data);
+	}
+
+	private static final String PLACED = "entity/end_crystal/";
+	private static final java.util.regex.Pattern PLACED_TEX = java.util.regex.Pattern.compile("\"(?:minecraft:)?" + PLACED + "([^\"]+)\"");
+
+	/** Nutzt ein Inf-Modell das Bild vom platzierten Crystal, bekommt es eine eigene Kopie - sonst würde es dessen Auswahl überschreiben. */
+	private static void infCrystalFile(Path dir, PackSource src, PackScanner.Style st, String f) throws IOException {
+		String tex = PackScanner.MC + "textures/";
+		byte[] data = src.read(f);
+		if (f.startsWith(tex + PLACED)) {
+			write(dir, tex + "item/paras_inf_" + f.substring((tex + PLACED).length()), data);
+			return;
+		}
+		if (f.contains("/models/")) data = PLACED_TEX.matcher(new String(data, StandardCharsets.UTF_8))
+				.replaceAll(m -> java.util.regex.Matcher.quoteReplacement(st.files.contains(tex + PLACED + m.group(1) + ".png")
+						? "\"minecraft:item/paras_inf_" + m.group(1) + "\"" : m.group())).getBytes(StandardCharsets.UTF_8);
 		write(dir, f, data);
 	}
 

@@ -49,7 +49,7 @@ public class StyleConfig {
 	public int updateMode = 1;
 
 	// ---------- Presets ----------
-	/** Stand der gespeicherten Auswahl (1 = E-Gaps und Pack-Sounds sind eigene Reiter), siehe StyleStore.migrate. */
+	/** Stand der gespeicherten Auswahl (1 = E-Gaps und Pack-Sounds, 2 = Inf-Crystals sind eigene Reiter), siehe StyleStore.migrate. */
 	public int format = 0;
 
 	public static class Preset {
