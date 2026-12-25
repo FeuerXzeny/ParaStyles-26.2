@@ -53,7 +53,7 @@ public final class StyleStore {
 	public static final int PREVIEW = 96;
 
 	public static Path packsDir() { return FabricLoader.getInstance().getGameDir().resolve("resourcepacks"); }
-	private static Path cacheFile() { return FabricLoader.getInstance().getConfigDir().resolve("paras_styles_scan_v9.json"); }
+	private static Path cacheFile() { return FabricLoader.getInstance().getConfigDir().resolve("paras_styles_scan_v10.json"); }
 
 	public static void load() {
 		try {
@@ -76,7 +76,8 @@ public final class StyleStore {
 		Set<String> seen = new java.util.HashSet<>();
 		for (PackScanner.Style s : l) {
 			ids.put(s.key + "|" + s.id(), s);
-			if (seen.add(s.key + "#" + s.hash)) m.computeIfAbsent(s.key, k -> new ArrayList<>()).add(s);
+			// Sounds immer mit allen Packs zeigen: man sucht sie nach dem Packnamen
+			if (s.key.startsWith("snd:") || seen.add(s.key + "#" + s.hash)) m.computeIfAbsent(s.key, k -> new ArrayList<>()).add(s);
 		}
 		byKey = m;
 		byId = ids;
@@ -157,12 +158,47 @@ public final class StyleStore {
 		return samePack;
 	}
 
+	private static PackScanner.Style ofPack(String key, String pack) {
+		for (PackScanner.Style s : byPack().getOrDefault(pack, Collections.emptyList())) if (s.key.equals(key)) return s;
+		return null;
+	}
+
+	/** Auswahl aus älteren Versionen anpassen: E-Gaps steckten in den Gapples, Pack-Sounds im Rest vom Pack. */
+	static void migrate(Map<String, String> chosen, Map<String, Float> hand) {
+		for (Map.Entry<String, String> e : new ArrayList<>(chosen.entrySet())) {
+			int cut = e.getValue().lastIndexOf('|');
+			if (cut < 0) continue;
+			String key = e.getKey(), pack = e.getValue().substring(0, cut);
+			if (!byPack().containsKey(pack)) continue; // eigener Style oder Pack fehlt gerade
+			PackScanner.Style now = ofPack(key, pack);
+			if (now != null && find(key, e.getValue()) == null) chosen.put(key, now.id());
+			if (key.equals("gapples")) {
+				PackScanner.Style eg = ofPack(Cats.EGAPS, pack);
+				if (eg != null) chosen.putIfAbsent(Cats.EGAPS, eg.id());
+				if (now == null) chosen.remove(key);
+			} else if (key.equals(PackScanner.REST)) {
+				for (PackScanner.Style s : byPack().get(pack)) if (s.key.startsWith("snd:")) chosen.putIfAbsent(s.key, s.id());
+			}
+		}
+		if (hand.containsKey("gapples")) hand.putIfAbsent(Cats.EGAPS, hand.get("gapples"));
+	}
+
+	private static void migrateConfig() {
+		StyleConfig c = StyleConfig.get();
+		if (c.format >= 1) return;
+		migrate(c.chosen, c.hand);
+		for (StyleConfig.Preset p : c.presets) migrate(p.chosen, p.hand);
+		c.format = 1;
+		StyleConfig.save();
+	}
+
 	/** Startet den Scan im Hintergrund. done läuft danach auf dem Spiel-Thread. */
 	public static void scanAsync(Runnable after) {
 		if (busy) return;
 		busy = true;
 		status = "Scanne Texture Packs ...";
 		EXEC.submit(() -> {
+			boolean ok = false;
 			try {
 				List<PackScanner.Style> l = PackScanner.scanAll(packsDir(), Applier.PACK, (name, d, t) -> {
 					done = d; total = t; status = name.isEmpty() ? "Fertig" : "Scanne: " + name;
@@ -170,12 +206,16 @@ public final class StyleStore {
 				Files.writeString(cacheFile(), GSON.toJson(l));
 				set(l);
 				status = l.size() + " Styles aus " + packCount() + " Packs gefunden";
+				ok = true;
 			} catch (Exception e) {
 				status = "Scan fehlgeschlagen: " + e.getMessage();
 				e.printStackTrace();
 			} finally {
-				busy = false;
-				net.minecraft.client.Minecraft.getInstance().execute(after);
+				boolean good = ok;
+				net.minecraft.client.Minecraft.getInstance().execute(() -> {
+					try { if (good) migrateConfig(); } finally { busy = false; }
+					after.run();
+				});
 			}
 		});
 	}

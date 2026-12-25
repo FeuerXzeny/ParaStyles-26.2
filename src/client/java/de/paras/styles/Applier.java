@@ -1,6 +1,7 @@
 package de.paras.styles;
 
 import com.google.gson.JsonArray;
+import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import de.paras.styles.core.Builtins;
@@ -8,8 +9,10 @@ import de.paras.styles.core.Cats;
 import de.paras.styles.core.FireLow;
 import de.paras.styles.core.PackExport;
 import de.paras.styles.core.PackScanner;
+import de.paras.styles.core.PackSounds;
 import de.paras.styles.core.PackSource;
 import net.minecraft.client.Minecraft;
+import net.minecraft.util.Util;
 import net.minecraft.server.packs.repository.PackRepository;
 
 import java.io.IOException;
@@ -35,6 +38,7 @@ public final class Applier {
 
 	public static void applyAsync(Runnable after) {
 		if (busy) return;
+		if (StyleStore.busy) { StyleStore.status = "Warte kurz, der Scan läuft noch"; return; }
 		busy = true;
 		StyleStore.status = "Baue ParasStyles-Pack ...";
 		Minecraft mc = Minecraft.getInstance();
@@ -64,6 +68,7 @@ public final class Applier {
 	/** Preset als fertiges Texture Pack (ZIP) auf den Desktop oder in die Downloads legen. Deine aktuelle Auswahl bleibt, wie sie ist. */
 	public static void exportAsync(StyleConfig.Preset p) {
 		if (busy) return;
+		if (StyleStore.busy) { StyleStore.status = "Warte kurz, der Scan läuft noch"; return; }
 		busy = true;
 		StyleStore.status = "Exportiere \"" + p.name + "\" ...";
 		List<String> selectedIds = new ArrayList<>(Minecraft.getInstance().getResourcePackRepository().getSelectedIds());
@@ -100,10 +105,20 @@ public final class Applier {
 			root.getAsJsonObject("pack").addProperty("description", name + " - erstellt mit Para Styles");
 			Files.writeString(meta, root.toString());
 			Path zip = PackExport.zip(dir, target, PackExport.fileName(name));
-			return "Exportiert: " + where + "/" + PackExport.FOLDER + "/" + zip.getFileName()
+			openFolder(target); // damit man sofort sieht, wo die Datei liegt
+			return "Fertig: " + where + "/" + PackExport.FOLDER + "/" + zip.getFileName()
 					+ (missing > 0 ? "  (" + missing + " Styles fehlen)" : "");
 		} finally {
 			deleteTree(tmp);
+		}
+	}
+
+	/** Ordner im Explorer zeigen. Klappt das nicht, ist der Export trotzdem fertig. */
+	static void openFolder(Path dir) {
+		try {
+			Util.getPlatform().openPath(dir);
+		} catch (Exception e) {
+			System.err.println("[Para Styles] Ordner konnte nicht geöffnet werden: " + e);
 		}
 	}
 
@@ -125,16 +140,19 @@ public final class Applier {
 					Cats.SoundCat sc = Cats.sound(e.getKey());
 					if (sc == null) continue;
 					for (String ev : sc.events()) {
+						if (ev.equals(st.sound)) { // auf sich selbst zeigen geht nicht: dann die echten Dateien nehmen
+							JsonArray own = PackSounds.vanilla(ev);
+							for (JsonElement s : own) s.getAsJsonObject().addProperty("pitch", st.pitch);
+							sounds.add(ev, replace(own));
+							continue;
+						}
 						JsonObject snd = new JsonObject();
 						snd.addProperty("name", st.sound);
 						snd.addProperty("type", "event");
 						snd.addProperty("pitch", st.pitch);
 						JsonArray arr = new JsonArray();
 						arr.add(snd);
-						JsonObject entry = new JsonObject();
-						entry.addProperty("replace", true);
-						entry.add("sounds", arr);
-						sounds.add(ev, entry);
+						sounds.add(ev, replace(arr));
 					}
 				} else {
 					forceVanillaDefs(dir, e.getKey(), st); // gemalte Anchors auch mit Redstone Tweaks zeigen
@@ -145,9 +163,17 @@ public final class Applier {
 				continue;
 			}
 			try (PackSource src = PackSource.open(StyleStore.packsDir().resolve(st.pack))) {
+				Cats.SoundCat sc = Cats.sound(e.getKey());
+				if (sc != null) {
+					packSounds(dir, src, sc, sounds);
+					n++;
+					info.append(e.getKey()).append(" <- ").append(st.pack).append('\n');
+					continue;
+				}
 				forceVanillaDefs(dir, e.getKey(), st);
 				for (String f : st.files) {
 					if (!src.has(f)) continue;
+					if (e.getKey().equals(Cats.EGAPS)) { egapFile(dir, src, st, f); continue; }
 					if (f.equals(de.paras.styles.core.Hud.WIDGETS)) { // alte Hotbar -> neue Einzelbilder
 						for (Map.Entry<String, byte[]> h : de.paras.styles.core.Hud.fromWidgets(src.read(f)).entrySet()) write(dir, h.getKey(), h.getValue());
 						continue;
@@ -173,14 +199,60 @@ public final class Applier {
 		return n;
 	}
 
+	private static JsonObject replace(JsonArray list) {
+		JsonObject entry = new JsonObject();
+		entry.addProperty("replace", true);
+		entry.add("sounds", list);
+		return entry;
+	}
+
+	/** Sounds eines Packs unter eigenem Namen ablegen und in der sounds.json nur für diesen Reiter eintragen. */
+	private static void packSounds(Path dir, PackSource src, Cats.SoundCat sc, JsonObject sounds) throws IOException {
+		for (Map.Entry<String, JsonArray> e : PackSounds.events(src, sc).entrySet()) {
+			for (JsonElement el : e.getValue()) {
+				JsonObject s = el.getAsJsonObject();
+				String f = PackSounds.file(s);
+				if (f == null || !src.has(f)) continue;
+				String name = PackSounds.target(sc, f);
+				write(dir, PackScanner.MC + "sounds/" + name + ".ogg", src.read(f));
+				s.addProperty("name", "minecraft:" + name);
+			}
+			sounds.add(e.getKey(), replace(e.getValue()));
+		}
+	}
+
+	private static final java.util.regex.Pattern GAPPLE_TEX =
+			java.util.regex.Pattern.compile("(\"(?:layer\\d+|particle)\"\\s*:\\s*\")(?:minecraft:)?item/golden_apple\"");
+
+	/** E-Gap immer unter eigenem Bildnamen ablegen, damit er den gewählten Gapple nicht überschreibt. */
+	private static void egapFile(Path dir, PackSource src, PackScanner.Style st, String f) throws IOException {
+		String gold = PackScanner.MC + Cats.GAPPLE_PNG, egap = PackScanner.MC + Cats.EGAP_PNG;
+		if (f.equals(PackScanner.MC + "models/item/golden_apple.json")) return;
+		if (f.startsWith(gold)) {
+			if (!st.files.contains(egap)) write(dir, egap + f.substring(gold.length()), src.read(f));
+			return;
+		}
+		byte[] data = src.read(f);
+		if (f.contains("/models/")) data = GAPPLE_TEX.matcher(new String(data, StandardCharsets.UTF_8))
+				.replaceAll("$1minecraft:item/enchanted_golden_apple\"").getBytes(StandardCharsets.UTF_8);
+		write(dir, f, data);
+	}
+
 	/**
 	 * Andere aktive Packs (z. B. Redstone Tweaks) können Blöcke auf eigene Modelle mit eigenen Bildern umbiegen.
 	 * Dann kämen unsere Texturen nie an. Deshalb schreiben wir für diese Reiter die normalen Minecraft-Definitionen
 	 * mit ins Pack - außer das gewählte Pack bringt eigene mit (die werden danach kopiert und gewinnen).
 	 */
 	private static void forceVanillaDefs(Path dir, String key, PackScanner.Style st) throws IOException {
-		if (!"anchors".equals(key)) return;
 		String mc = PackScanner.MC;
+		if (Cats.EGAPS.equals(key)) { // das normale E-Gap-Modell zeigt auf den Gapple
+			write(dir, mc + "items/enchanted_golden_apple.json",
+					"{\"model\":{\"type\":\"minecraft:model\",\"model\":\"minecraft:item/enchanted_golden_apple\"}}".getBytes(StandardCharsets.UTF_8));
+			write(dir, mc + "models/item/enchanted_golden_apple.json",
+					"{\"parent\":\"minecraft:item/generated\",\"textures\":{\"layer0\":\"minecraft:item/enchanted_golden_apple\"}}".getBytes(StandardCharsets.UTF_8));
+			return;
+		}
+		if (!"anchors".equals(key)) return;
 		if (!st.files.contains(mc + "blockstates/respawn_anchor.json")) {
 			StringBuilder v = new StringBuilder("{\"variants\":{");
 			for (int i = 0; i <= 4; i++) v.append(i == 0 ? "" : ",").append("\"charges=").append(i).append("\":{\"model\":\"minecraft:block/respawn_anchor_").append(i).append("\"}");
@@ -211,13 +283,28 @@ public final class Applier {
 			if (c != null) for (String it : c.items()) other.add(it.substring(it.indexOf(58) + 1));
 			else if (e.getKey().startsWith("x:")) other.add(e.getKey().substring(e.getKey().indexOf(47) + 1));
 		}
+		// Sound-Reiter auf "Standard": der Sound vom Pack soll dann auch weg sein
+		java.util.Set<String> noFiles = new java.util.HashSet<>(), noEvents = new java.util.HashSet<>();
+		for (PackScanner.Style s : StyleStore.byPack().getOrDefault(rest.pack, List.of())) {
+			Cats.SoundCat sc = Cats.sound(s.key);
+			if (sc == null || chosen.containsKey(s.key)) continue;
+			noFiles.addAll(s.files);
+			noEvents.addAll(sc.events());
+		}
+		noFiles.remove(PackSounds.JSON);
 		try (PackSource src = PackSource.open(StyleStore.packsDir().resolve(rest.pack))) {
 			for (String f : rest.files) {
-				if (!src.has(f)) continue;
+				if (!src.has(f) || noFiles.contains(f)) continue;
 				if (f.matches("assets/minecraft/(items|blockstates|models/item|models/block)/[^/]+\\.json")
 						&& other.contains(f.substring(f.lastIndexOf(47) + 1, f.length() - 5))) continue;
 				try {
-					write(dir, f, src.read(f));
+					byte[] data = src.read(f);
+					if (f.equals(PackSounds.JSON) && !noEvents.isEmpty()) {
+						JsonObject o = JsonParser.parseString(new String(data, StandardCharsets.UTF_8)).getAsJsonObject();
+						for (String ev : noEvents) o.remove(ev);
+						data = o.toString().getBytes(StandardCharsets.UTF_8);
+					}
+					write(dir, f, data);
 				} catch (Exception ex) { // z. B. Dateiname, den Windows nicht erlaubt
 					System.err.println("[Para Styles] Datei übersprungen: " + f + " (" + ex + ")");
 				}

@@ -49,6 +49,9 @@ public class StyleConfig {
 	public int updateMode = 1;
 
 	// ---------- Presets ----------
+	/** Stand der gespeicherten Auswahl (1 = E-Gaps und Pack-Sounds sind eigene Reiter), siehe StyleStore.migrate. */
+	public int format = 0;
+
 	public static class Preset {
 		public String name = "";
 		public long time = 0L;
