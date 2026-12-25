@@ -1,4 +1,12 @@
-PARA STYLES v1.7.12 - Minecraft 26.2
+PARA STYLES v1.7.14 - Minecraft 26.2
+
+NEU IN v1.7.14
+- Neuer Reiter ITEMS -> "E-Gaps": eigene Bilder fuer Enchanted Golden Apples aus deinen Packs, getrennt vom Gapple.
+- Sounds aus deinen Packs: EXTRAS -> Sounds zeigt jetzt auch die Sounds der Packs mit Packnamen. Mit dem Pfeil anhoeren.
+- Neuer Sound-Reiter "GUI-Klick": der Klick auf Knoepfe im Menue (z. B. Disconnect).
+
+NEU IN v1.7.13
+- Presets: Nach dem Exportieren geht der Ordner "Para Styles Export" von selbst auf. Er wird automatisch erstellt.
 
 NEU IN v1.7.12
 - Presets teilen: "Teilen" kopiert einen Code. Der andere kopiert den Code und klickt bei Presets auf "Code laden".
