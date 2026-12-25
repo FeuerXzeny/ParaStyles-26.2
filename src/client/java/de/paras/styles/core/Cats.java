@@ -19,6 +19,10 @@ public final class Cats {
 
 	private static final String T = "textures/";
 
+	/** E-Gaps: Minecraft selbst hat dafür kein eigenes Bild (nimmt das vom Gapple), viele Packs aber schon. */
+	public static final String EGAPS = "egaps";
+	public static final String GAPPLE_PNG = T + "item/golden_apple.png", EGAP_PNG = T + "item/enchanted_golden_apple.png";
+
 	/** Block-Modelle vom Feuer (manche Low-Fire-Packs ändern die). Mit "/" = Block-Modell statt Item. */
 	public static final List<String> FIRE_MODELS = List.of(
 			"block/fire_floor0", "block/fire_floor1", "block/fire_side0", "block/fire_side1", "block/fire_side_alt0",
@@ -36,8 +40,9 @@ public final class Cats {
 			new Cat("totems", "Totems", "minecraft:totem_of_undying", Kind.ITEM,
 					List.of(T + "item/totem_of_undying.png"), List.of("totem_of_undying"), List.of("minecraft:totem_of_undying")),
 			new Cat("gapples", "Gapples", "minecraft:golden_apple", Kind.ITEM,
-					List.of(T + "item/golden_apple.png", T + "item/enchanted_golden_apple.png"),
-					List.of("golden_apple", "enchanted_golden_apple"), List.of("minecraft:golden_apple", "minecraft:enchanted_golden_apple")),
+					List.of(T + "item/golden_apple.png"), List.of("golden_apple"), List.of("minecraft:golden_apple")),
+			new Cat(EGAPS, "E-Gaps", "minecraft:enchanted_golden_apple", Kind.ITEM,
+					List.of(EGAP_PNG), List.of("enchanted_golden_apple"), List.of("minecraft:enchanted_golden_apple")),
 			new Cat("xp", "XP-Flaschen", "minecraft:experience_bottle", Kind.ITEM,
 					List.of(T + "item/experience_bottle.png"), List.of("experience_bottle"), List.of("minecraft:experience_bottle")),
 			new Cat("obsidian", "Obsidian", "minecraft:obsidian", Kind.BLOCK,
@@ -114,7 +119,8 @@ public final class Cats {
 					"entity.player.attack.sweep", "entity.player.attack.nodamage")),
 			new SoundCat("snd:shield_break", "Shield-Break", "minecraft:shield", List.of("item.shield.break")),
 			new SoundCat("snd:shield_block", "Shield-Block", "minecraft:shield", List.of("item.shield.block")),
-			new SoundCat("snd:totem", "Totem-Pop", "minecraft:totem_of_undying", List.of("item.totem.use"))
+			new SoundCat("snd:totem", "Totem-Pop", "minecraft:totem_of_undying", List.of("item.totem.use")),
+			new SoundCat("snd:click", "GUI-Klick", "minecraft:stone_button", List.of("ui.button.click"))
 	);
 
 	public static SoundCat sound(String id) {

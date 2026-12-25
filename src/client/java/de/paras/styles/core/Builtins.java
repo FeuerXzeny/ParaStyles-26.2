@@ -176,6 +176,7 @@ public final class Builtins {
 
 	/** Vanilla-Datei aus dem Minecraft-Spiel lesen (z. B. Feuer), null wenn nicht da. */
 	public static byte[] vanilla(String path) {
+		if (path.endsWith(Cats.EGAP_PNG)) path = PackScanner.MC + Cats.GAPPLE_PNG; // Minecraft nimmt für den E-Gap das Gapple-Bild
 		for (ClassLoader cl : new ClassLoader[]{Builtins.class.getClassLoader(), Thread.currentThread().getContextClassLoader()}) {
 			if (cl == null) continue;
 			try (InputStream in = cl.getResourceAsStream(path)) {

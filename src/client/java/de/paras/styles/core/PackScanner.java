@@ -209,6 +209,8 @@ public final class PackScanner {
 				if (files.size() > before) st.model = true;
 			}
 			if (files.isEmpty()) continue;
+			// E-Gap ohne eigenes Bild: das Pack nimmt dafür seinen Gapple
+			if (cat.id().equals(Cats.EGAPS) && st.preview == null && files.contains(MC + Cats.GAPPLE_PNG)) st.preview = MC + Cats.GAPPLE_PNG;
 			if (st.preview == null) { // nur Modell, keine Standard-Textur: erste Textur aus dem Modell zeigen
 				for (String f : files) if (f.endsWith(".png")) { st.preview = f; break; }
 				if (st.preview == null) continue;
@@ -216,6 +218,19 @@ public final class PackScanner {
 			}
 			st.files.addAll(files);
 			st.hash = hash(src, files);
+			out.add(st);
+		}
+
+		// Sounds: Dateien und sounds.json-Einträge, die ein Sound-Reiter ersetzen kann
+		for (Cats.SoundCat sc : Cats.SOUNDS) {
+			var events = PackSounds.events(src, sc);
+			if (events.isEmpty()) continue;
+			Style st = new Style();
+			st.key = sc.id();
+			st.pack = src.name;
+			st.kind = Cats.Kind.SOUND.name();
+			st.files.addAll(PackSounds.files(src, events));
+			st.hash = hash(src, st.files);
 			out.add(st);
 		}
 
@@ -262,6 +277,7 @@ public final class PackScanner {
 	private static Style rest(PackSource src, List<Style> styles, Set<String> claimed) {
 		Set<String> used = new HashSet<>(), own = new HashSet<>(claimed);
 		for (Style s : styles) {
+			if (s.key.startsWith("snd:")) continue; // dieselbe Datei gilt oft noch für andere Sounds -> bleibt auch im Rest
 			used.addAll(s.files);
 			if (s.key.startsWith("x:")) own.addAll(s.files);
 		}

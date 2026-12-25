@@ -40,6 +40,7 @@ public final class Painted {
 			for (String f : c.files()) if (f.endsWith(".png")) out.add(f.startsWith("assets/") ? f : PackScanner.MC + f);
 		}
 		if (key.startsWith("x:")) out.add(PackScanner.MC + "textures/" + key.substring(2) + ".png");
+		if (key.equals(Cats.EGAPS)) return new ArrayList<>(out); // nicht das Gapple-Bild bemalen, das manche Packs mitbenutzen
 		for (PackScanner.Style st : styles) {
 			if (st.builtin) continue;
 			for (String f : st.files) if (f.endsWith(".png") && f.contains("/textures/")) out.add(f);
