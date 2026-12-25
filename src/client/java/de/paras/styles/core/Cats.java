@@ -23,6 +23,9 @@ public final class Cats {
 	public static final String EGAPS = "egaps";
 	public static final String GAPPLE_PNG = T + "item/golden_apple.png", EGAP_PNG = T + "item/enchanted_golden_apple.png";
 
+	/** Crystals im Inventar und in der Hand. "crystals" selbst ist nur der platzierte Crystal. */
+	public static final String INF_CRYSTALS = "infcrystals";
+
 	/** Block-Modelle vom Feuer (manche Low-Fire-Packs ändern die). Mit "/" = Block-Modell statt Item. */
 	public static final List<String> FIRE_MODELS = List.of(
 			"block/fire_floor0", "block/fire_floor1", "block/fire_side0", "block/fire_side1", "block/fire_side_alt0",
@@ -33,8 +36,10 @@ public final class Cats {
 
 	public static final List<Cat> MAIN = List.of(
 			new Cat("crystals", "Crystals", "minecraft:end_crystal", Kind.CRYSTAL,
-					List.of(T + "entity/end_crystal/end_crystal.png", T + "entity/end_crystal/end_crystal_beam.png", T + "item/end_crystal.png"),
-					List.of("end_crystal"), List.of("minecraft:end_crystal")),
+					List.of(T + "entity/end_crystal/end_crystal.png", T + "entity/end_crystal/end_crystal_beam.png"),
+					List.of(), List.of()),
+			new Cat(INF_CRYSTALS, "Inf-Crystals", "minecraft:end_crystal", Kind.ITEM,
+					List.of(T + "item/end_crystal.png"), List.of("end_crystal"), List.of("minecraft:end_crystal")),
 			new Cat("pearls", "Perlen", "minecraft:ender_pearl", Kind.ITEM,
 					List.of(T + "item/ender_pearl.png"), List.of("ender_pearl"), List.of("minecraft:ender_pearl")),
 			new Cat("totems", "Totems", "minecraft:totem_of_undying", Kind.ITEM,

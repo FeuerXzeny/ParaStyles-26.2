@@ -40,7 +40,7 @@ public final class Painted {
 			for (String f : c.files()) if (f.endsWith(".png")) out.add(f.startsWith("assets/") ? f : PackScanner.MC + f);
 		}
 		if (key.startsWith("x:")) out.add(PackScanner.MC + "textures/" + key.substring(2) + ".png");
-		if (key.equals(Cats.EGAPS)) return new ArrayList<>(out); // nicht das Gapple-Bild bemalen, das manche Packs mitbenutzen
+		if (key.equals(Cats.EGAPS) || key.equals(Cats.INF_CRYSTALS)) return new ArrayList<>(out); // nicht das Gapple-/Crystal-Bild bemalen, das manche Packs mitbenutzen
 		for (PackScanner.Style st : styles) {
 			if (st.builtin) continue;
 			for (String f : st.files) if (f.endsWith(".png") && f.contains("/textures/")) out.add(f);
@@ -97,7 +97,7 @@ public final class Painted {
 	private static String kindFor(String key, String path) {
 		Cats.Cat c = Cats.byId(key);
 		if (c != null) switch (c.kind()) {
-			case CRYSTAL: return path.contains("end_crystal") ? "CRYSTAL" : "ITEM";
+			case CRYSTAL: return path.contains("entity/") ? "CRYSTAL" : "ITEM";
 			case GUI: return "GUI";
 			case HUD: return "HUD";
 			case BLOCK: return "BLOCK";

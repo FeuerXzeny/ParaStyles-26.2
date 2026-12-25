@@ -185,8 +185,6 @@ public final class PackScanner {
 				// ohne Entity-Textur (nur Item-Bild/Modell) als normales Item zeigen
 				if (st.preview != null && !st.preview.contains("entity/")) st.kind = Cats.Kind.ITEM.name();
 			}
-			// Crystals: ohne Entity-Textur nur das Item als Vorschau
-			if (cat.kind() == Cats.Kind.CRYSTAL && st.preview != null && !st.preview.contains("entity/")) st.kind = Cats.Kind.ITEM.name();
 			// Anchor: ohne geladene Oberseite die erste vorhandene als Block zeigen
 			if (cat.kind() == Cats.Kind.ANCHOR && st.preview != null && !st.preview.endsWith("respawn_anchor_top.png")) st.kind = Cats.Kind.BLOCK.name();
 			// Hotbar: altes widgets.png nur, wenn es keine neuen Hotbar-Bilder gibt
