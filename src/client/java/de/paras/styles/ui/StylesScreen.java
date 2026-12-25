@@ -3,6 +3,7 @@ package de.paras.styles.ui;
 import de.paras.styles.Applier;
 import de.paras.styles.PresetCode;
 import de.paras.styles.PreviewTex;
+import de.paras.styles.SoundPreview;
 import de.paras.styles.StyleConfig;
 import de.paras.styles.StyleStore;
 import de.paras.styles.StylesClient;
@@ -16,8 +17,7 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.client.renderer.RenderPipelines;
-import net.minecraft.client.resources.sounds.SimpleSoundInstance;
-import net.minecraft.sounds.SoundEvent;
+
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
@@ -519,7 +519,7 @@ public class StylesScreen extends Screen {
 		int count = list.size() + 1, rows = (count + cols - 1) / cols;
 		double max = Math.max(0, rows * SROW - gh);
 		gridScroll = Math.max(0, Math.min(max, gridScroll));
-		String chosen = c.chosen.get(cat);
+		String chosen = c.chosen.get(cat), hover = null;
 		g.enableScissor(x, gy, x + w, gy + gh);
 		for (int i = 0; i < count; i++) {
 			int col = i / rows, row = i % rows;
@@ -533,13 +533,17 @@ public class StylesScreen extends Screen {
 			Ui.framed(g, rx, ry, cw, SROW - 2, sel ? Theme.accentA(60) : (hov ? 0xFF1A2233 : 0xFF121826), sel ? Theme.accent() : 0x30FFFFFF);
 			Ui.framed(g, rx + 2, ry + 2, 14, SROW - 6, playHov ? Theme.accentA(150) : 0xFF0B0F1A, Theme.accentA(170));
 			Ui.center(g, font, "▶", rx + 9, ry + 5, Theme.TEXT);
-			String name = s == null ? "Standard (Minecraft)" : s.pack.substring(s.pack.indexOf(':') + 1).trim();
-			Ui.text(g, font, name, rx + 22, ry + 5, sel ? Theme.TEXT : 0xFFCBD5E1);
+			boolean fromPack = s != null && !s.builtin;
+			String name = s == null ? "Standard (Minecraft)" : fromPack ? StyleStore.cleanName(s.pack) : s.pack.substring(s.pack.indexOf(':') + 1).trim();
+			Ui.text(g, font, fit(name, cw - 26 - (fromPack ? 44 : 14)), rx + 22, ry + 5, sel ? Theme.TEXT : 0xFFCBD5E1);
+			if (fromPack) Ui.right(g, font, "Pack", rx + cw - (sel ? 16 : 6), ry + 5, Theme.accent());
+			if (fromPack && hov) hover = name;
 			if (s != null && Math.abs(s.pitch - 1f) > 0.01f)
 				Ui.right(g, font, String.format(Locale.ROOT, "Tonhöhe %.1f", s.pitch), rx + cw - (sel ? 16 : 6), ry + 5, Theme.MUTED);
 			if (sel) Ui.right(g, font, "✓", rx + cw - 5, ry + 5, Theme.GREEN);
 		}
 		g.disableScissor();
+		if (hover != null) g.setTooltipForNextFrame(font, Component.literal(hover), mx, my);
 	}
 
 	private int soundAt(double mx, double my, boolean[] play) {
@@ -555,14 +559,6 @@ public class StylesScreen extends Screen {
 		return i - 1; // -1 = Standard
 	}
 
-	private void play(String event, float pitch) {
-		try {
-			this.minecraft.getSoundManager().play(SimpleSoundInstance.forUI(
-					SoundEvent.createVariableRangeEvent(Identifier.withDefaultNamespace(event)), pitch, 1.0f));
-		} catch (Exception e) {
-			StyleStore.status = "Sound nicht abspielbar: " + event;
-		}
-	}
 
 	private static final Map<Integer, int[]> MOTIFS = new HashMap<>();
 
@@ -589,6 +585,7 @@ public class StylesScreen extends Screen {
 
 	/** Vorschau zeichnen: als Textur (schnell) oder Pixel für Pixel (Notlösung). */
 	private void drawPreview(GuiGraphicsExtractor g, PackScanner.Style s, int x, int y, int size) {
+		if (isSound(s.key)) { Ui.center(g, font, "♪", x + size / 2, y + size / 2 - 4, Theme.accent()); return; }
 		String key = StyleStore.previewKey(s);
 		int n = StyleStore.PREVIEW;
 		Identifier tex = PreviewTex.peek(key);
@@ -776,7 +773,7 @@ public class StylesScreen extends Screen {
 		boolean eh = Ui.inside(mx, my, lx + lw - 70, ly + 123, 70, 15);
 		Ui.framed(g, lx + lw - 70, ly + 123, 70, 15, eh ? Theme.accentA(90) : 0xFF0B0F1A, Theme.accentA(180));
 		Ui.center(g, font, c.exportDownloads ? "Downloads" : "Desktop", lx + lw - 35, ly + 127, Theme.TEXT);
-		String[] hints = {"Laden = Auswahl übernehmen", "Überschreiben = jetzige Auswahl", "x zweimal klicken = löschen", "Exportieren = Pack als ZIP",
+		String[] hints = {"Laden = Auswahl übernehmen", "Überschreiben = jetzige Auswahl", "x zweimal klicken = löschen", "Exportieren = ZIP, Ordner geht auf",
 				"Teilen = Code kopieren", "Code laden = kopierten Code nehmen"};
 		for (int i = 0; i < hints.length && ly + 152 + i * 9 < py() + ph() - FOOT_H; i++) Ui.text(g, font, hints[i], lx, ly + 143 + i * 9, Theme.MUTED);
 		g.fill(lx + lw + 12, py() + HEAD_H + 6, lx + lw + 13, py() + ph() - FOOT_H - 4, 0x30FFFFFF);
@@ -965,6 +962,7 @@ public class StylesScreen extends Screen {
 	}
 
 	private void loadPreset(StyleConfig.Preset p) {
+		if (StyleStore.busy) { StyleStore.status = "Warte kurz, der Scan läuft noch"; return; }
 		StyleConfig c = StyleConfig.get();
 		c.chosen.clear();
 		List<String> missing = new ArrayList<>();
@@ -1099,8 +1097,9 @@ public class StylesScreen extends Screen {
 			if (si == -2) return false;
 			List<PackScanner.Style> list = gridEntries();
 			if (play[0]) {
-				if (si == -1) play(Cats.sound(cat).events().get(0), 1f);
-				else play(list.get(si).sound, list.get(si).pitch);
+				PackScanner.Style ps = si == -1 ? null : list.get(si);
+				if (ps != null && ps.builtin) SoundPreview.event(ps.sound, ps.pitch);
+				else SoundPreview.play(Cats.sound(cat), ps);
 				return true;
 			}
 			select(si == -1 ? null : list.get(si));
