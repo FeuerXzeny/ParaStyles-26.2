@@ -1,4 +1,8 @@
-PARA STYLES v1.7.14 - Minecraft 26.2
+PARA STYLES v1.7.15 - Minecraft 26.2
+
+NEU IN v1.7.15
+- Neuer Reiter ITEMS -> "Inf-Crystals": wie Crystals im Inventar und in der Hand aussehen. "Crystals" ist jetzt nur
+  noch der platzierte Crystal. Deine alte Auswahl wird fuer beides uebernommen.
 
 NEU IN v1.7.14
 - Neuer Reiter ITEMS -> "E-Gaps": eigene Bilder fuer Enchanted Golden Apples aus deinen Packs, getrennt vom Gapple.
@@ -137,7 +141,7 @@ SO GEHT'S
    Sie muessen dort NICHT aktiviert sein.
 2. Im Spiel O druecken -> unten "Scan". Beim ersten Oeffnen scannt die Mod automatisch.
 3. Links einen Reiter waehlen:
-   ITEMS:  Crystals, Perlen, Totems, Gapples, XP-Flaschen, Obsidian, Anchors, Glowstone,
+   ITEMS:  Crystals, Inf-Crystals, Perlen, Totems, Gapples, XP-Flaschen, Obsidian, Anchors, Glowstone,
            Cobwebs, Wind Charges, Maces, Feuer - darunter ALLE weiteren Bloecke/Items
            aus deinen Packs (Suche oben in der Mitte).
    EXTRAS: Armor Glint (aus Packs + eigene Farben: Rot, Blau, Gruen, Gold, Pink, Tuerkis,
